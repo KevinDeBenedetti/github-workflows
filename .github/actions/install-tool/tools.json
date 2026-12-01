@@ -21,7 +21,7 @@
     "datasource": "github-releases",
     "package": "yannh/kubeconform",
     "extractVersion": "^v(?<version>.+)$",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "url": "https://github.com/yannh/kubeconform/releases/download/v{v}/kubeconform-linux-{a}.tar.gz",
     "arch": {
       "amd64": "amd64",
@@ -91,7 +91,7 @@
   "claude-code": {
     "datasource": "npm",
     "package": "@anthropic-ai/claude-code",
-    "version": "2.1.308",
+    "version": "2.1.332",
     "url": "https://downloads.claude.ai/claude-code-releases/{v}/{a}/claude",
     "arch": {
       "amd64": "linux-x64",
@@ -197,7 +197,7 @@
   "bats": {
     "datasource": "github-tags",
     "package": "bats-core/bats-core",
-    "version": "v1.11.0",
+    "version": "v1.14.0",
     "git": "https://github.com/bats-core/bats-core.git",
     "extract": "git",
     "commit": "5da66876b8b619235aee1eb3e54954eaca88059b",

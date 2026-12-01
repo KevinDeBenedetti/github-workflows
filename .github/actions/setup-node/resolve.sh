@@ -91,7 +91,7 @@ if [[ "$pm" == pnpm && -z "$pnpm_version" ]]; then
   # A pinned release rather than `latest`, so a freshly published (or
   # compromised) pnpm never reaches CI unreviewed. Renovate bumps it.
   # renovate: datasource=npm depName=pnpm
-  PNPM_VERSION="12.23.0"
+  PNPM_VERSION="12.24.0"
   pnpm_version="$PNPM_VERSION"
   for f in "$DIR/package.json" "package.json"; do
     if [[ -f "$f" ]] && grep -qE '"packageManager"[[:space:]]*:[[:space:]]*"pnpm@' "$f"; then
@@ -117,7 +117,7 @@ if [[ "$pm" == bun ]]; then
   fi
   if [[ -z "$bun_version" ]]; then
     # renovate: datasource=npm depName=bun
-    BUN_VERSION="1.4.3"
+    BUN_VERSION="1.4.5"
     bun_version="$BUN_VERSION"
   fi
 fi
