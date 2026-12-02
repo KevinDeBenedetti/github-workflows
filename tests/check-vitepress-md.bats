@@ -46,3 +46,25 @@ setup() {
   run bash "$SCRIPT" docs/a.md notes.txt
   [ "$status" -eq 0 ]
 }
+
+@test "flags an interpolation on a last line with no trailing newline" {
+  printf 'text\n{{ secrets.X }}' > docs/a.md
+  run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"docs/a.md:2"* ]]
+}
+
+@test "fails when the docs directory does not exist" {
+  DOCS_DIR=typo run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"::error::"*"typo"* ]]
+}
+
+@test "checks the same files whether DOCS_DIR is written docs, ./docs, docs/, . or ./" {
+  printf '{{ secrets.X }}\n' > docs/a.md
+  for dir in docs ./docs docs/ ./docs/ . ./; do
+    DOCS_DIR="$dir" run bash "$SCRIPT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"docs/a.md:1"* ]]
+  done
+}

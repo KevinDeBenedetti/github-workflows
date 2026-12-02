@@ -3,9 +3,9 @@ name: CI/CD
 # ─────────────────────────────────────────────────────────────────────────────
 # Monorepo — apps/*
 #
-# Chaque sous-app est détectée automatiquement.
-# Le package manager (pnpm ou bun) est auto-détecté par lockfile dans chaque app.
-# Ajoute autant de blocs ci-<app> / deploy-<app> que nécessaire.
+# Each app is detected on its own.
+# The package manager (pnpm or bun) is detected from the lockfile of each app.
+# Add as many ci-<app> / deploy-<app> blocks as needed.
 # ─────────────────────────────────────────────────────────────────────────────
 
 on:
@@ -14,12 +14,17 @@ on:
   pull_request:
     branches: [main, develop]
 
+# Deny-all default: each job grants only what the workflow it calls requests.
+permissions: {}
+
 jobs:
 
   # ── Detect changed apps ───────────────────────────────────────────────────
   detect:
     name: Detect changes
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
     outputs:
       changed-api:    ${{ steps.detect.outputs.changed-api }}
       changed-web:    ${{ steps.detect.outputs.changed-web }}
@@ -37,24 +42,30 @@ jobs:
   ci-api:
     needs: detect
     if: needs.detect.outputs.changed-api == 'true'
+    permissions:
+      contents: read
     uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-python.yml@v0.57.0 # x-release-please-version
     with:
       working-directory: apps/api
 
-  # ── CI apps/web — Next.js ou Nuxt (pnpm ou bun, auto-détecté) ─────────────
+  # ── CI apps/web — Next.js or Nuxt (pnpm or bun, detected) ─────────────────
   ci-web:
     needs: detect
     if: needs.detect.outputs.changed-web == 'true'
+    permissions:
+      contents: read
     uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-node.yml@v0.57.0 # x-release-please-version
     with:
       working-directory: apps/web
-      # package-manager: bun  # décommente pour forcer
-      # framework: nuxt       # décommente si Nuxt (sinon auto-détecté)
+      # package-manager: bun  # uncomment to force it
+      # framework: nuxt       # uncomment for Nuxt (detected otherwise)
 
-  # ── CI apps/client — React ou Vue (pnpm ou bun, auto-détecté) ─────────────
+  # ── CI apps/client — React or Vue (pnpm or bun, detected) ─────────────────
   ci-client:
     needs: detect
     if: needs.detect.outputs.changed-client == 'true'
+    permissions:
+      contents: read
     uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-node.yml@v0.57.0 # x-release-please-version
     with:
       working-directory: apps/client
@@ -78,10 +89,14 @@ jobs:
       context: apps/api
       image-name: ${{ github.event.repository.name }}-api
 
-  # ── Security (main seulement) ─────────────────────────────────────────────
+  # ── Security (main only) ──────────────────────────────────────────────────
   security:
     needs: detect
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    permissions:
+      contents: read
+      security-events: write  # upload the Gitleaks and CodeQL results to code scanning
+      actions: read           # code scanning reads the workflow run metadata
     uses: KevinDeBenedetti/github-workflows/.github/workflows/security.yml@v0.57.0 # x-release-please-version
     with:
       run-osv-scan: true

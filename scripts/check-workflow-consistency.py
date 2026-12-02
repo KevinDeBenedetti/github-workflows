@@ -34,6 +34,10 @@
    `uses`, `if` and `with` — except the keys of DOCKER_DIVERGENT, where a
    build that pushes has to differ. A change to cd-docker.yml's build wiring
    then fails here until ci-docker.yml, which CI runs, carries it too.
+   `cache-from` and `cache-to` are among those keys, but the GitHub Actions
+   cache scope they name must be the same in both files: ci-docker.yml reads
+   the layers cd-docker.yml wrote, and a scope changed on one side only makes
+   every pull request build start cold, with nothing failing.
 
 Usage: check-workflow-consistency.py [files...]   (no args → all workflows)
 Run from the repository root.
@@ -78,6 +82,16 @@ DOCKER_DIVERGENT = {
     "Build for the scan": {"cache-from"},
     "Build": {"push", "provenance", "sbom", "cache-from", "cache-to"},
 }
+# The gha cache of a `cache-from` / `cache-to` value: written as a literal
+# (`type=gha,mode=max,scope=${{ inputs.context }}`) or as the template of a
+# format() call (`format('type=gha,scope={0}', inputs.context)`), its options
+# in any order.
+GHA_FORMAT = re.compile(r"format\('(?P<entry>type=gha[^']*)'(?P<args>(?:\s*,\s*[\w.-]+)*)\s*\)")
+GHA_LITERAL = re.compile(r"type=gha(?:,(?:\$\{\{.*?\}\}|[^,'\s])*)*")
+# One option of a cache entry: an expression may hold a comma.
+CACHE_OPTION = re.compile(r"(?:\$\{\{.*?\}\}|[^,'\s])+")
+# Stands for BuildKit's default scope, used when the entry names none.
+DEFAULT_SCOPE = ""
 
 
 def triggers(doc: dict) -> dict:
@@ -182,6 +196,36 @@ def job_steps(path: Path, job: str) -> dict[str, dict]:
     return {s["name"]: s for s in steps if isinstance(s, dict) and "name" in s}
 
 
+def option_scope(entry: str) -> str:
+    """The value of the scope= option of one gha cache entry, DEFAULT_SCOPE without one."""
+    for option in CACHE_OPTION.findall(entry):
+        if option.startswith("scope="):
+            return option[len("scope="):]
+    return DEFAULT_SCOPE
+
+
+def gha_scope(value: object) -> str | None:
+    """The scope of the gha cache in a cache-from / cache-to value, with every
+    expression written `{inputs.x}`; None when the value names no gha cache.
+    Raises ValueError for a format() placeholder with no argument."""
+    text = str(value or "")
+    m = GHA_FORMAT.search(text)
+    if m:
+        args = [a.strip() for a in m.group("args").split(",")[1:]]
+
+        def argument(n: re.Match) -> str:
+            index = int(n.group(1))
+            if index >= len(args):
+                raise ValueError(f"format() has no argument for {{{index}}}")
+            return "{%s}" % args[index]
+
+        return re.sub(r"\{(\d+)\}", argument, option_scope(m.group("entry")))
+    m = GHA_LITERAL.search(text)
+    if m:
+        return re.sub(r"\$\{\{\s*(.*?)\s*\}\}", r"{\1}", option_scope(m.group(0)))
+    return None
+
+
 def check_docker_steps() -> list[str]:
     errors = []
     ci, cd = job_steps(CI_DOCKER, DOCKER_JOBS[0]), job_steps(CD_DOCKER, DOCKER_JOBS[1])
@@ -205,6 +249,18 @@ def check_docker_steps() -> list[str]:
         for key in sorted((set(ci_with) | set(cd_with)) - DOCKER_DIVERGENT.get(name, set())):
             if ci_with.get(key) != cd_with.get(key):
                 errors.append(f"{where} passes `{key}` differently from {same_as}")
+        for key in ("cache-from", "cache-to"):
+            try:
+                ci_scope, cd_scope = gha_scope(ci_with.get(key)), gha_scope(cd_with.get(key))
+            except ValueError as e:
+                errors.append(f"{where} or {same_as}: cannot read the gha cache scope in `{key}`: {e}")
+                continue
+            if ci_scope != cd_scope:
+                shown = [
+                    "none" if scope is None else "the default scope" if scope == DEFAULT_SCOPE else f"'{scope}'"
+                    for scope in (cd_scope, ci_scope)
+                ]
+                errors.append(f"{where} has the gha cache scope {shown[0]} in `{key}`, {shown[1]} in {same_as}")
     return errors
 
 

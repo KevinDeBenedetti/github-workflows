@@ -17,7 +17,12 @@
 set -euo pipefail
 
 DOCS_DIR="${DOCS_DIR:-docs}"
-DOCS_DIR="${DOCS_DIR%/}"
+# One spelling of the directory (docs, ./docs, docs/): the files below are
+# matched against it.
+while [[ "$DOCS_DIR" == ./* ]]; do DOCS_DIR="${DOCS_DIR#./}"; done
+while [[ "$DOCS_DIR" == */ ]]; do DOCS_DIR="${DOCS_DIR%/}"; done
+# The repository root (".", "./") is ".".
+DOCS_DIR="${DOCS_DIR:-.}"
 
 errors=0
 link_re='\]\(([^)]+)\)'
@@ -54,6 +59,11 @@ escapes() {
 if [[ $# -gt 0 ]]; then
   files=("$@")
 else
+  # A mistyped directory must not pass as "nothing to check".
+  if [[ ! -d "$DOCS_DIR" ]]; then
+    echo "::error::Docs directory $DOCS_DIR does not exist." >&2
+    exit 1
+  fi
   mapfile -t files < <(find "$DOCS_DIR" -name "*.md" -type f 2>/dev/null | sort || true)
 fi
 

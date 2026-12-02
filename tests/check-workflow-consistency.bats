@@ -258,3 +258,83 @@ YAML
   [ "$status" -eq 1 ]
   [[ "$output" == *"step 'Login' does not come in the same order as 'Login'"* ]]
 }
+
+# The layer cache is shared only while both files name the same gha scope,
+# which ci-docker.yml writes as a literal and cd-docker.yml inside format().
+docker_caches() {
+  docker_workflows
+  printf '          cache-from: type=gha,scope=${{ inputs.context }}-${{ inputs.target }}\n' \
+    >> .github/workflows/ci-docker.yml
+  printf "          cache-from: \${{ inputs.registry-cache && format('type=registry,ref={0}', steps.image.outputs.cache) || format('type=gha,scope={0}-{1}', inputs.context, inputs.target) }}\n" \
+    >> .github/workflows/cd-docker.yml
+}
+
+@test "the same gha cache scope, a literal in one file and a format() in the other, passes" {
+  docker_caches
+  check
+  [ "$status" -eq 0 ]
+}
+
+@test "a gha cache scope changed in cd-docker.yml only fails" {
+  docker_caches
+  sed -i.bak 's/scope={0}-{1}/scope={0}/' .github/workflows/cd-docker.yml
+  check
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"cd-docker.yml: step 'Build and push' has the gha cache scope '{inputs.context}' in \`cache-from\`, '{inputs.context}-{inputs.target}' in 'Build' in .github/workflows/ci-docker.yml"* ]]
+}
+
+@test "a gha cache scope changed in ci-docker.yml only fails" {
+  docker_caches
+  sed -i.bak 's/scope=${{ inputs.context }}-/scope=v2-${{ inputs.context }}-/' .github/workflows/ci-docker.yml
+  check
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"has the gha cache scope '{inputs.context}-{inputs.target}' in \`cache-from\`, 'v2-{inputs.context}-{inputs.target}' in 'Build'"* ]]
+}
+
+@test "a gha cache that cd-docker.yml drops while ci-docker.yml keeps it fails" {
+  docker_caches
+  sed -i.bak "s/ || format('type=gha[^)]*)//" .github/workflows/cd-docker.yml
+  check
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"has the gha cache scope none in \`cache-from\`"* ]]
+}
+
+# cache-to, with the scope after the other options of the gha cache.
+docker_cache_to() {
+  docker_caches
+  printf '          cache-to: type=gha,mode=max,ignore-error=true,scope=${{ inputs.context }}-${{ inputs.target }}\n' \
+    >> .github/workflows/ci-docker.yml
+  printf "          cache-to: \${{ inputs.registry-cache && format('type=registry,ref={0},mode=max', steps.image.outputs.cache) || format('type=gha,mode=max,scope={0}-{1}', inputs.context, inputs.target) }}\n" \
+    >> .github/workflows/cd-docker.yml
+}
+
+@test "the same gha cache scope written after other options passes" {
+  docker_cache_to
+  check
+  [ "$status" -eq 0 ]
+}
+
+@test "a gha cache scope written after other options and changed in one file fails" {
+  docker_cache_to
+  sed -i.bak 's/mode=max,scope={0}-{1}/mode=max,scope=v2-{0}-{1}/' .github/workflows/cd-docker.yml
+  check
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"has the gha cache scope 'v2-{inputs.context}-{inputs.target}' in \`cache-to\`, '{inputs.context}-{inputs.target}' in 'Build'"* ]]
+}
+
+@test "a gha cache with no scope in one file only fails" {
+  docker_cache_to
+  sed -i.bak 's/,scope=${{ inputs.context }}-${{ inputs.target }}$//' .github/workflows/ci-docker.yml
+  check
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"in \`cache-to\`, the default scope in 'Build'"* ]]
+}
+
+@test "a format() with more placeholders than arguments fails with a message" {
+  docker_caches
+  sed -i.bak 's/inputs.context, inputs.target) }}/inputs.context) }}/' .github/workflows/cd-docker.yml
+  check
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"cd-docker.yml: step 'Build and push'"*"cannot read the gha cache scope"*"no argument for {1}"* ]]
+  [[ "$output" != *"Traceback"* ]]
+}

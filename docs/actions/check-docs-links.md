@@ -1,3 +1,7 @@
+---
+title: Action — check-docs-links
+---
+
 # Action — check-docs-links
 
 Validates relative markdown links in `docs/` so that none of them escape the
@@ -19,7 +23,7 @@ steps:
 
 | Input            | Default | Description                                                   |
 | ---------------- | ------- | ------------------------------------------------------------- |
-| `docs-directory` | `docs`  | Path to the docs folder to check (depth/escape is relative to it) |
+| `docs-directory` | `docs`  | Path to the docs folder to check (depth/escape is relative to it); `.` for the repository root. A folder that does not exist fails the step |
 
 ## Notes
 

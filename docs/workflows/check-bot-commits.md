@@ -21,6 +21,9 @@ on:
 jobs:
   bot-guard:
     uses: KevinDeBenedetti/github-workflows/.github/workflows/check-bot-commits.yml@v0.57.0 # x-release-please-version
+    permissions:
+      contents: read
+      pull-requests: read  # list the commits of the pull request
 ```
 
 ### Allow-listing specific bots
@@ -29,6 +32,9 @@ jobs:
 jobs:
   bot-guard:
     uses: KevinDeBenedetti/github-workflows/.github/workflows/check-bot-commits.yml@v0.57.0 # x-release-please-version
+    permissions:
+      contents: read
+      pull-requests: read  # list the commits of the pull request
     with:
       allowed-bots: '["dependabot[bot]"]'
 ```
@@ -39,9 +45,14 @@ jobs:
 jobs:
   bot-guard:
     uses: KevinDeBenedetti/github-workflows/.github/workflows/check-bot-commits.yml@v0.57.0 # x-release-please-version
+    permissions:
+      contents: read
+      pull-requests: read  # list the commits of the pull request
     with:
       fail-on-bot-commits: false
 ```
+
+The calling job grants `contents: read` and `pull-requests: read`, as above: a reusable workflow gets at most what its caller grants, and a caller that grants less fails at startup.
 
 ## Inputs
 

@@ -63,3 +63,19 @@ setup() {
   run bash "$SCRIPT" docs/guide/good.md
   [ "$status" -eq 0 ]
 }
+
+@test "checks the same files whether DOCS_DIR is written docs, ./docs or docs//" {
+  mkdir -p docs/sub
+  printf '[x](../../../etc/passwd)\n' > docs/sub/a.md
+  for dir in docs ./docs docs// ./docs/; do
+    DOCS_DIR="$dir" run bash "$SCRIPT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"docs/sub/a.md:1"* ]]
+  done
+}
+
+@test "fails when the docs directory does not exist" {
+  DOCS_DIR=typo run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"::error::"*"typo"* ]]
+}

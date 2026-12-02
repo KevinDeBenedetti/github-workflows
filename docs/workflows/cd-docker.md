@@ -12,6 +12,12 @@ Builds a Docker image with **Docker Buildx** and pushes it to **GitHub Container
 jobs:
   docker:
     uses: KevinDeBenedetti/github-workflows/.github/workflows/cd-docker.yml@v0.57.0 # x-release-please-version
+    permissions:           # see Caller permissions below
+      contents: read
+      packages: write
+      deployments: write
+      id-token: write
+      attestations: write
     with:
       image-name: my-api
       platforms: linux/amd64,linux/arm64
@@ -23,6 +29,12 @@ One platform, on an Ubicloud runner, with the layer cache in GHCR and no deploym
 jobs:
   docker:
     uses: KevinDeBenedetti/github-workflows/.github/workflows/cd-docker.yml@v0.57.0 # x-release-please-version
+    permissions:           # see Caller permissions below
+      contents: read
+      packages: write
+      deployments: write
+      id-token: write
+      attestations: write
     with:
       image-name: my-api
       platforms: linux/amd64
@@ -85,8 +97,8 @@ The [`image-tags`](../actions/image-tags.md) action computes them:
 
 - The tags and the OCI labels come from [`image-tags`](../actions/image-tags.md); `docker/metadata-action` only turns the tags into full image names.
 - Layer cache: by default the GitHub Actions cache (`type=gha`), scoped per `context` and `target`. With `registry-cache: true` it is the image `<image>-cache:buildcache` in GHCR (`mode=max`; a failed export does not fail the build): it is not evicted like the Actions cache, and the job then logs in to GHCR even when `push` is false. [`cleanup-ghcr`](./cleanup-ghcr.md) prunes it with `cache-packages`.
-- `runner` takes any Linux VM runner with a Docker daemon. QEMU emulates every platform other than `linux/amd64`: to build one platform natively, name it in `platforms` and pick a runner of that architecture.
-- QEMU is registered only when `platforms` names something other than `linux/amd64`, the runner's own architecture. An `arm64` image built this way runs under emulation, several times slower than a native build: for a large image, build each platform on its own runner (GitHub's `ubuntu-26.04-arm` label for the arm64 half) and merge the manifests, as Docker documents, or drop `linux/arm64` from `platforms` when nothing deploys on it.
+- `runner` takes any Linux VM runner with a Docker daemon. QEMU emulates every platform other than the runner's own: to build one platform natively, name it in `platforms` and pick a runner of that architecture.
+- QEMU is registered only when `platforms` names something other than the runner's own platform (`linux/amd64` on an x64 runner, `linux/arm64` on an arm64 one). An `arm64` image built this way runs under emulation, several times slower than a native build: for a large image, build each platform on its own runner (GitHub's `ubuntu-26.04-arm` label for the arm64 half) and merge the manifests, as Docker documents, or drop `linux/arm64` from `platforms` when nothing deploys on it.
 - `timeout-minutes` cuts off a build stuck on a pull or an emulated step: without it the job holds the runner (and bills the minutes) for up to 6 hours.
 - Each build adds a `sha-*` tag, and each platform image and attestation is an untagged version in GHCR: [`cleanup-ghcr`](./cleanup-ghcr.md) deletes the old ones on a schedule without breaking multi-arch images.
 - With a push, the job runs in the `production` environment on `main`, otherwise `preview`, and GitHub records a deployment. `deployment: false` runs it in no environment.

@@ -27,7 +27,11 @@
 set -euo pipefail
 
 DOCS_DIR="${DOCS_DIR:-docs}"
-DOCS_DIR="${DOCS_DIR%/}"
+# One spelling of the directory (docs, ./docs, docs/): as the other docs checks read it.
+while [[ "$DOCS_DIR" == ./* ]]; do DOCS_DIR="${DOCS_DIR#./}"; done
+while [[ "$DOCS_DIR" == */ ]]; do DOCS_DIR="${DOCS_DIR%/}"; done
+# The repository root (".", "./") is ".".
+DOCS_DIR="${DOCS_DIR:-.}"
 RETRY_DELAY="${RETRY_DELAY:-30}"
 
 files=()
@@ -36,6 +40,11 @@ if [[ $# -gt 0 ]]; then
     if [[ "$file" == *.md ]]; then files+=("${file#./}"); fi
   done
 else
+  # A mistyped directory must not pass as "nothing to check".
+  if [[ ! -d "$DOCS_DIR" ]]; then
+    echo "::error::Docs directory $DOCS_DIR does not exist." >&2
+    exit 1
+  fi
   base=""
   if [[ "${CHANGED_ONLY:-false}" == true ]]; then
     base="${BASE:-}"

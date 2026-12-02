@@ -1,3 +1,7 @@
+---
+title: notify-deployment
+---
+
 # notify-deployment
 
 Composite action that generates a GitHub Job Summary with deployment details, environment information, and links to monitoring dashboards.

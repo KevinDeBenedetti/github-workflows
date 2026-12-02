@@ -194,3 +194,38 @@ setup() {
   [ "$status" -eq 1 ]
   [[ "$output" == *"::error::CLASSIFY_ONLY must be true or false, not 'yes'"* ]]
 }
+
+@test "a re-run for an older release leaves the alias at the newer one" {
+  release v1.2.3
+  release v1.3.0
+  TAG=v1.3.0 run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+
+  TAG=v1.2.3 run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [ "$(remote_alias v1)" = "$(remote_tag v1.3.0)" ]
+  [[ "$output" == *"v1 stays where it is: v1.3.0 is a newer release than v1.2.3"* ]]
+}
+
+@test "a patch of an older minor moves its minor alias and leaves the major one" {
+  release v0.24.3
+  release v0.25.0
+  TAG=v0.25.0 run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+
+  release v0.24.4
+  TAG=v0.24.4 run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [ "$(remote_alias v0.24)" = "$(remote_tag v0.24.4)" ]
+  [ "$(remote_alias v0)" = "$(remote_tag v0.25.0)" ]
+}
+
+@test "a newer pre-release or another component's release does not hold an alias back" {
+  release v1.2.3
+  release v1.3.0-rc.1
+  release my-lib-v1.9.0
+  release v10.0.0
+  TAG=v1.2.3 run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [ "$(remote_alias v1)" = "$(remote_tag v1.2.3)" ]
+}

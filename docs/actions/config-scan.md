@@ -41,7 +41,7 @@ steps:
 
 ## Notes
 
-- Why Trivy: one pinned binary reads Terraform, Kubernetes, Helm and Dockerfiles, it needs no Python or Node runtime on the runner, and tfsec's checks now live in it.
+- Why Trivy: one pinned tool reads Terraform, Kubernetes, Helm and Dockerfiles, it needs no Python or Node runtime on the runner, and tfsec's checks now live in it.
 - A finding is silenced where it is, with a `#trivy:ignore:<ID>` comment above the resource, or for the whole scan in a `.trivyignore` file.
 - Trivy refreshes its checks bundle from a registry at run time and falls back to the checks built into the binary when the registry does not answer.
 - The step writes no SARIF by default. To send the findings to code scanning, set `report-path` and upload the file with `github/codeql-action/upload-sarif` from a job that grants `security-events: write`.

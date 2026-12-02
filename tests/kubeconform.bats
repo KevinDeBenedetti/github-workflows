@@ -8,14 +8,15 @@ CATALOG='https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}
 setup() {
   mkdir -p "$BATS_TEST_TMPDIR/bin"
   export LOG="$BATS_TEST_TMPDIR/args.log"
-  # The removed-API pass (-output json) is logged apart and answers $FAKE_JSON.
+  # The removed-API pass (-output json) is logged apart and answers $FAKE_JSON,
+  # with the exit code $FAKE_JSON_EXIT.
   cat > "$BATS_TEST_TMPDIR/bin/kubeconform" << 'SH'
 #!/usr/bin/env bash
 case " $* " in
   *" -output json "*)
     printf '%s\n' "$@" > "$LOG.removed"
     cat "$FAKE_JSON"
-    exit 0
+    exit "${FAKE_JSON_EXIT:-0}"
     ;;
 esac
 printf '%s\n' "$@" > "$LOG"
@@ -127,4 +128,37 @@ JSON
   run bash "$SCRIPT"
   [ "$status" -eq 0 ]
   [ ! -e "$LOG.removed" ]
+}
+
+@test "a resource the target version's schema refuses is reported, not a silent failure" {
+  cat > "$FAKE_JSON" << 'JSON'
+{"resources": [
+  {"filename": "kubernetes/hpa.yaml", "kind": "HorizontalPodAutoscaler", "name": "api", "version": "autoscaling/v2", "status": "statusInvalid", "msg": "additional properties 'foo' not allowed"},
+  {"filename": "kubernetes/broken.yaml", "kind": "", "name": "", "version": "", "status": "statusError", "msg": "error unmarshalling resource"}
+]}
+JSON
+  FAKE_JSON_EXIT=1 DEPRECATED_API_VERSION=1.34 run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"::error file=kubernetes/hpa.yaml,title=Invalid at Kubernetes 1.34.0::HorizontalPodAutoscaler api (autoscaling/v2): additional properties 'foo' not allowed"* ]]
+  [[ "$output" == *"::error file=kubernetes/broken.yaml,title=Invalid at Kubernetes 1.34.0::"*"error unmarshalling resource"* ]]
+  [[ "$output" == *"2 resource(s) do not validate against Kubernetes 1.34.0"* ]]
+}
+
+@test "a removed-API pass that fails without a report says so" {
+  printf 'could not download the schemas\n' > "$FAKE_JSON"
+  FAKE_JSON_EXIT=1 DEPRECATED_API_VERSION=1.34 run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"::error::kubeconform: the removed-API pass failed (exit 1)"* ]]
+  [[ "$output" == *"could not download the schemas"* ]]
+}
+
+@test "a chart directory that is no valid release name still gets one" {
+  mkdir -p "$BATS_TEST_TMPDIR/My_App"
+  cd "$BATS_TEST_TMPDIR/My_App"
+  PATHS='' HELM_CHARTS=$'.\ncharts/Web_UI\ncharts/___' run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  local out="$RUNNER_TEMP/kubeconform-rendered"
+  [ "$(cat "$out/helm-1-my-app.yaml")" = "# helm template my-app ." ]
+  [ "$(cat "$out/helm-2-web-ui.yaml")" = "# helm template web-ui charts/Web_UI" ]
+  [ "$(cat "$out/helm-3-chart.yaml")" = "# helm template chart charts/___" ]
 }

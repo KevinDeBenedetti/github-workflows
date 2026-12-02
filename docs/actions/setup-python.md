@@ -1,3 +1,7 @@
+---
+title: Action — setup-python
+---
+
 # Action — setup-python
 
 Installs Python with **uv** and restores the uv dependency cache.
@@ -30,7 +34,7 @@ steps:
 
 ## Steps
 
-1. Install [uv](https://github.com/astral-sh/uv) (latest), with uv's own dependency cache enabled
+1. Install [uv](https://github.com/astral-sh/uv) at `uv-version`, with uv's own dependency cache enabled
 2. Setup Python `python-version`
 3. Run `uv sync --frozen`
 

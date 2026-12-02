@@ -8,7 +8,7 @@
 
 - CI pipelines for Node.js (lint → typecheck → test → build), Python (lint → format → test), and shell (ShellCheck → actionlint → Bats)
 - CI pipelines for **Kubernetes** (kubeconform on manifests, Helm charts and kustomizations), **Terraform** (validate, fmt, tflint, configuration scan), **docs** (links, VitePress-safe Markdown) and **Prometheus** (PromQL check + alert unit tests)
-- Docker image builds: a read-only build check for pull requests, and the GHCR push with provenance, both with an optional vulnerability scan; centralized docs sync
+- Docker image builds: a read-only build check for pull requests, and the GHCR push with provenance, both with an optional vulnerability scan; docs verified before the central docs site polls them
 - Composite actions for Node.js/Python setup with caching, ShellCheck, Bats, actionlint, kubeconform, monorepo change detection, and a checksum-pinned Claude Code setup
 - Pull request descriptions written by Claude Code from the commits and the diff, on your Claude subscription
 - Scheduled GHCR cleanup that keeps releases and recent images, safe for multi-arch images and attestations
@@ -64,7 +64,7 @@ Pass a workflow only the secrets it declares and grant the calling job only the 
 | `ci-prek.yml` | prek / pre-commit hooks run server-side (`prek run --all-files`) | [→](docs/workflows/ci-prek.md) |
 | `ci-docker.yml` | Build a Docker image without pushing it, with a read-only token | [→](docs/workflows/ci-docker.md) |
 | `cd-docker.yml` | Build & push a Docker image to GHCR, for one or several platforms | [→](docs/workflows/cd-docker.md) |
-| `cd-docs.yml` | Sync docs to a centralized docs repository | [→](docs/workflows/cd-docs.md) |
+| `cd-docs.yml` | Verify the docs before the central docs site polls them | [→](docs/workflows/cd-docs.md) |
 | `cleanup-deployments.yml` | Scheduled cleanup of old deployment records, keeping the recent ones of each environment | [→](docs/workflows/cleanup-deployments.md) |
 | `release.yml` | Automated releases via release-please | [→](docs/workflows/release.md) |
 | `propagate-release.yml` | Release propagation: a pull request in each consumer repository moves its pins to the new release, merged once its checks pass | [→](docs/workflows/propagate-release.md) |
@@ -78,7 +78,7 @@ Pass a workflow only the secrets it declares and grant the calling job only the 
 ## Documentation
 
 Full documentation is available at **https://kevindebenedetti.github.io/github-workflows/**.
-It is generated from the `docs/` directory and published automatically on push.
+It is generated from the `docs/` directory: the documentation site polls this repository on a schedule.
 
 See [`examples/`](examples/) for ready-to-copy caller workflows.
 

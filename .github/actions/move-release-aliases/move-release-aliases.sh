@@ -18,6 +18,10 @@
 # nothing when it is already right, and only then move it, retrying when a
 # concurrent job moved it in between.
 #
+# An alias never moves back: when the remote holds a newer final release in
+# the alias's scope than TAG (a re-run of an older release's run, a patch of
+# an older minor), the alias stays where it is.
+#
 # A semver pre-release (v1.3.0-rc.2, my-lib-v1.3.0-beta.1) moves no alias: v1
 # would otherwise point at a release candidate. The script reports the kind as
 # `prerelease=true|false` in GITHUB_OUTPUT, and with CLASSIFY_ONLY=true does
@@ -115,10 +119,30 @@ sync_alias() {
   git rev-parse --verify --quiet "refs/tags/$1^{commit}" || true
 }
 
+# newest_release ALIAS: prints the highest final release the remote holds in
+# the alias's scope (v1 → v1.*.*, v0.24 → v0.24.*). Pre-releases move no alias
+# and do not count, nor do the v0.<minor> aliases themselves; another
+# component's tags are not in the pattern.
+newest_release() {
+  local scope="${1//./\\.}"
+  git ls-remote --tags --refs "$REMOTE" "refs/tags/$1.*" |
+    sed 's|.*refs/tags/||' |
+    { grep -E "^${scope}\\.[0-9.]+\$" || true; } |
+    { grep -E 'v[0-9]+\.[0-9]+\.[0-9]+$' || true; } |
+    sort -V | tail -n 1
+}
+
 move_alias() {
-  local alias="$1" attempt
+  local alias="$1" attempt newest
   if [[ "$(sync_alias "$alias")" == "$target" ]]; then
     echo "✅ ${alias} already points at ${TAG} (${target}) — nothing to do"
+    return 0
+  fi
+  # An alias only moves forward: a re-run of an older release's run, or a
+  # patch cut from a maintenance branch, must not take v1 back from v1.3.0.
+  newest="$(newest_release "$alias")" || fail "could not list the release tags of ${alias} on the remote"
+  if [[ -n "$newest" && "$newest" != "$TAG" ]]; then
+    echo "::notice::${alias} stays where it is: ${newest} is a newer release than ${TAG}"
     return 0
   fi
   for attempt in 1 2 3; do

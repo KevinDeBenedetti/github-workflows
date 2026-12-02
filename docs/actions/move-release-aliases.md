@@ -49,6 +49,10 @@ steps:
 - **Safe to re-run.** Each alias is fetched from the remote first: one that
   already points at the release is left alone, and a push rejected because
   another job moved the alias in between is retried, three times at most.
+- **An alias only moves forward.** When the remote already holds a newer final
+  release in the alias's scope (`v1.3.0` for `v1`, `v0.24.4` for `v0.24`), the
+  alias stays where it is: a re-run of an older release's run, or a patch of an
+  older minor, does not take callers back.
 - The alias is an annotated tag on the **release commit**, whatever the
   checkout sits on. The release tag is fetched, so a shallow checkout is
   enough.

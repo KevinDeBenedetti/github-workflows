@@ -1,8 +1,8 @@
 name: CI/CD
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Standalone — Next.js à la racine
-# pnpm ou bun auto-détecté depuis le lockfile
+# Standalone — Next.js at the repository root
+# pnpm or bun, detected from the lockfile
 # ─────────────────────────────────────────────────────────────────────────────
 
 on:
@@ -11,12 +11,17 @@ on:
   pull_request:
     branches: [main]
 
+# Deny-all default: each job grants only what the workflow it calls requests.
+permissions: {}
+
 jobs:
   ci:
+    permissions:
+      contents: read
     uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-node.yml@v0.57.0 # x-release-please-version
     with:
       node-version: '24'
-      # package-manager: bun  # décommente pour forcer bun
+      # package-manager: bun  # uncomment to force bun
 
   release:
     needs: ci

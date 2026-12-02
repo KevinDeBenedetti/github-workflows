@@ -1,3 +1,7 @@
+---
+title: CI / CD (orchestrator)
+---
+
 # CI / CD (orchestrator)
 
 The repository's **own** top-level pipeline. Unlike the other docs here, this is **not** a reusable
@@ -30,7 +34,7 @@ on:
 | `ci-kubernetes`  | push + PR       | `ci-kubernetes.yml`                 | A manifest, a rendered chart and a rendered kustomization validated, removed APIs checked |
 | `ci-terraform`   | push + PR       | `ci-terraform.yml`                  | validate, fmt, tflint and the configuration scan on a fixture module                    |
 | `ci-image`       | push + PR       | `./…/ci-docker.yml` (local)         | A fixture image built for `linux/amd64` with a read-only token, then scanned             |
-| `security`       | push + PR       | `security.yml`                      | Gitleaks, dependency review and CodeQL (`actions`, `python`)                            |
+| `security`       | push + PR       | `security.yml`                      | Gitleaks, the OSV scan, dependency review and CodeQL (`actions`, `python`)              |
 | `ci-checksums`   | push + PR       | `scripts/update-tool-checksums.py`  | `install-tool`'s `tools.json` matches the release assets, when a pin changed            |
 | `ci-commits`     | push + PR       | `change-base`, `check-commit-msg`   | Conventional Commits on every commit since the change base                              |
 | `ci-gate`        | push + PR       | —                                   | The ruleset's single required check: every job above succeeded                          |

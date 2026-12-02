@@ -28,7 +28,7 @@ hooks = [
   { id = "actionlint" },
 ]
 
-# ShellCheck as a Python wheel: the pinned binary, with nothing to install.
+# ShellCheck as a Python wheel: the pinned tool, with nothing to install.
 # Same version and severity as the CI gate (install-tool's tools.json).
 [[repos]]
 repo = "https://github.com/shellcheck-py/shellcheck-py"

@@ -48,5 +48,5 @@ jobs:
 - `run-image-scan: true` builds the image for the runner's platform, loads it and scans it with the [`image-scan`](../actions/image-scan.md) action: a vulnerability at `image-scan-fail-on` or above fails the job, with the findings in the job summary.
 - The tags and the OCI labels are computed by [`image-tags`](../actions/image-tags.md) as in `cd-docker`, so a name or a label the build refuses fails here.
 - Layer cache: the GitHub Actions cache (`type=gha`), under the scope `cd-docker` uses for the same `context` and `target`. A cache export the token cannot write does not fail the build.
-- `platforms` defaults to the runner's own architecture. QEMU is registered only when it names something else.
+- `platforms` defaults to `linux/amd64`. QEMU is registered only when it names something other than the runner's own platform (`linux/amd64` on an x64 runner, `linux/arm64` on an arm64 one).
 - A fork's pull request gets no secret: a Dockerfile that mounts one from `BUILD_SECRETS` must build without it, or the check is limited to pull requests of the repository.

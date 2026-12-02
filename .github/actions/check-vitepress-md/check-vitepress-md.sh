@@ -25,7 +25,11 @@
 set -euo pipefail
 
 DOCS_DIR="${DOCS_DIR:-docs}"
-DOCS_DIR="${DOCS_DIR%/}"
+# One spelling of the directory (docs, ./docs, docs/): as the other docs checks read it.
+while [[ "$DOCS_DIR" == ./* ]]; do DOCS_DIR="${DOCS_DIR#./}"; done
+while [[ "$DOCS_DIR" == */ ]]; do DOCS_DIR="${DOCS_DIR%/}"; done
+# The repository root (".", "./") is ".".
+DOCS_DIR="${DOCS_DIR:-.}"
 
 errors=0
 checked=0
@@ -36,7 +40,8 @@ check_file() {
   local in_vpre_block=0
   local lineno=0
 
-  while IFS= read -r line; do
+  # `|| [[ -n "$line" ]]`: a last line with no trailing newline is read too.
+  while IFS= read -r line || [[ -n "$line" ]]; do
     lineno=$((lineno + 1))
 
     # Toggle fenced code block (``` or ~~~)
@@ -76,6 +81,11 @@ if [[ $# -gt 0 ]]; then
     [[ "$f" == *.md ]] && check_file "$f"
   done
 else
+  # A mistyped directory must not pass as "nothing to check".
+  if [[ ! -d "$DOCS_DIR" ]]; then
+    echo "::error::Docs directory $DOCS_DIR does not exist." >&2
+    exit 1
+  fi
   while IFS= read -r -d '' f; do
     check_file "$f"
   done < <(find "$DOCS_DIR" -name '*.md' -type f -print0 2>/dev/null | sort -z)
