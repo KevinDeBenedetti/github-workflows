@@ -34,8 +34,9 @@ strategy in the [README](README.md).
 
 Workflows default to `permissions: {}` and grant per-job least privilege;
 third-party actions are pinned by commit SHA (Renovate, with a 3-day
-`minimumReleaseAge`); downloaded tools are verified against pinned SHA-256
-values (`scripts/update-tool-checksums.py`); caller inputs never reach a
+`minimumReleaseAge`); the tools `install-tool` downloads are verified against
+pinned SHA-256 values (`scripts/update-tool-checksums.py`), and promtool
+and yq against the checksums their own releases publish; caller inputs never reach a
 `run:` script through `${{ }}`; every job carries a `timeout-minutes` well
 under GitHub's 6-hour default, so a stuck step cannot hold a runner; and every
 push is linted by [zizmor](https://docs.zizmor.sh) (`ci-cd.yml`, policy in
@@ -46,13 +47,13 @@ push is linted by [zizmor](https://docs.zizmor.sh) (`ci-cd.yml`, policy in
 These live outside the code and must be set in the repository settings:
 
 - [ ] **Branch ruleset on `main`**: require a pull request with *Code Owner*
-      review, and the single `CI — Gate` check (it aggregates every CI job and
-      stays meaningful on release PRs, where the CI jobs are skipped); linear
+      review, and the single `CI — Gate` check (it aggregates every CI job, and
+      they all run on release PRs too); linear
       history; block force pushes and deletion. Bypass: *Repository admin*, in
       *pull request* mode only — a code owner cannot approve their own PR, so
       the maintainer's own PRs merge through it; direct pushes stay blocked.
-- [ ] **Tag ruleset on `v*.*.*`**: block updates and deletion — callers and
-      the internal action pins rely on release tags never moving. Leave the
+- [ ] **Tag ruleset on `v*.*.*`**: block updates and deletion — callers
+      rely on release tags never moving. Leave the
       moving aliases (`v1`, `v0.N`) out of it: the release job updates them.
 - [ ] **Callers of `security.yml`**: make the secret scan a *required* check
       on pull requests. On a push to a feature branch the Gitleaks config is

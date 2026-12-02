@@ -26,7 +26,7 @@ steps:
 
 | Input            | Default                                | Description                                                                             |
 | ---------------- | -------------------------------------- | --------------------------------------------------------------------------------------- |
-| `docs-directory` | `docs`                                 | Path to the docs folder to check                                                        |
+| `docs-directory` | `docs`                                 | Path to the docs folder to check; `.` for the repository root. A folder that does not exist fails the step |
 | `changed-only`   | `true`                                 | Check only the Markdown files changed by the push or pull request (`false`: every file) |
 | `github-token`   | <code v-pre>${{ github.token }}</code> | Token lychee uses for github.com links, which are rate-limited without one              |
 

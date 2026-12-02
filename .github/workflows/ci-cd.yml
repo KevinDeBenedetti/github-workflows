@@ -1,5 +1,5 @@
 # =============================================================================
-# CI / CD — Self-test the reusable workflows, then release & sync docs
+# CI / CD — Self-test the reusable workflows, then release
 #
 # Single workflow wiring this repo's own reusable workflows. The CI jobs run on
 # every push and PR (via local `./` refs, so a PR tests its own version of the
@@ -154,7 +154,7 @@ jobs:
           version: v0.0.0
           url: app.example.com
 
-      # The pinned Claude Code binary: a Renovate PR that bumps its version
+      # Claude Code, a pinned tool: a Renovate PR that bumps its version
       # must prove that the pinned SHA-256 values were refreshed with it.
       - name: setup-claude-code (local action)
         uses: ./.github/actions/setup-claude-code
@@ -280,7 +280,6 @@ jobs:
       security-events: write  # upload SARIF results to code scanning
       actions: read           # code scanning reads the workflow run metadata
       contents: read
-      pull-requests: read     # list the commits of the pull request
 
   # ── CI — Pinned tool checksums ───────────────────────────────────────────────
   # The SHA-256 pinned next to each downloaded tool must match its release

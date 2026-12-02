@@ -53,9 +53,11 @@ gh search code "KevinDeBenedetti/github-workflows/.github/workflows/<name>.yml" 
 3. In a workflow, reference this repository's actions with
    `uses: $/.github/actions/<name>`; pin third-party actions by full commit
    SHA with a version comment. A reusable workflow has `workflow_call` as its
-   only trigger: `ci-cd.yml` runs it on every push and pull request.
-   `cd-docker.yml` is the exception: CI runs `ci-docker.yml`, which repeats
-   its build steps, so a change to those steps goes into both files
+   only trigger: `ci-cd.yml` runs the ones this repository can test on
+   itself, on every push and pull request (the jobs are listed in
+   `docs/workflows/ci-cd.md`). `cd-docker.yml` is not among them: CI runs
+   `ci-docker.yml`, which repeats its build steps, so a change to those steps
+   goes into both files
    (`scripts/check-workflow-consistency.py` compares them).
 4. **Tests:** a new or changed script ships with its Bats tests in `tests/`
    (`bats tests/`). A script that calls the GitHub API is tested against the
@@ -79,9 +81,12 @@ gh search code "KevinDeBenedetti/github-workflows/.github/workflows/<name>.yml" 
 
 ## Review
 
-A pull request merges once the `CI — Gate` check passes (ShellCheck, actionlint,
-Bats, zizmor, prek hooks, a test image build, Conventional Commits, Gitleaks,
-dependency review, CodeQL) and a Code Owner has approved it.
+A pull request merges once the `CI — Gate` check passes and a
+Code Owner has approved it. The gate needs every CI job of `ci-cd.yml`: the
+table of `docs/workflows/ci-cd.md` lists them (ShellCheck, actionlint, Bats, the
+docs checks, zizmor, the prek hooks, the Kubernetes and Terraform self-tests, a
+test image build, the pinned tool checksums, Conventional Commits, Gitleaks,
+the OSV scan, dependency review and CodeQL).
 
 ## Releases
 
@@ -95,9 +100,10 @@ repository, each of which runs that repository's whole CI.
 - **Before 1.0:** a breaking change ships as a minor, so `ci-cd.yml` passes
   `pre-major-alias: minor` and only `v0.<minor>` moves.
 - **1.0.0:** the interface is declared stable once the last 0.x removals have
-  shipped: the duplicated `workflow_dispatch` triggers, the deprecated token
-  parameters of `release.yml`, and the deprecated docs and audit inputs of
-  `ci-shell.yml`, `ci-node.yml` and `security.yml`. The release after them is
+  shipped: the deprecated docs and audit inputs of `ci-shell.yml`, `ci-node.yml`
+  and `security.yml`, and the deprecated push-based sync of `cd-docs.yml`
+  (`client-id`, `target-repo`, `target-directory`, `APP_PRIVATE_KEY`, the
+  `docs-synced` output). The release after them is
   `1.0.0`, cut with a `Release-As: 1.0.0` footer on a commit to `main`. From
   then on a breaking change is a major, `release.yml` moves `v<major>` and
   ignores `pre-major-alias`.

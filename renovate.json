@@ -56,6 +56,16 @@
       "matchStrings": [
         "runs-on: (?<depName>ubuntu)-(?<currentValue>\\d+\\.\\d+(?:-arm)?)"
       ]
+    },
+    {
+      "customType": "regex",
+      "description": "The runner labels actionlint is told about (.github/actionlint.yaml, a YAML list): bumped with the `runs-on` values, or actionlint would refuse the new label in every workflow.",
+      "managerFilePatterns": ["/^\\.github/actionlint\\.yaml$/"],
+      "datasourceTemplate": "github-runners",
+      "versioningTemplate": "docker",
+      "matchStrings": [
+        "- (?<depName>ubuntu)-(?<currentValue>\\d+\\.\\d+(?:-arm)?)"
+      ]
     }
   ],
   "packageRules": [

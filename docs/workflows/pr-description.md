@@ -151,7 +151,7 @@ template.
 | `effort`         | string | `medium`                    | Claude Code effort level (`low` to `max`); empty for Claude Code's default      |
 | `language`       | string | `English`                   | Language of the text; the section headings stay in English                      |
 | `max-diff-bytes` | number | `100000`                    | Size cap of each block sent to Claude (commits, diffstat, diff), max `3000000`  |
-| `update-title`   | bool   | `false`                     | Also rewrite the title as a Conventional Commit header (see above)              |
+| `update-title`   | boolean | `false`                     | Also rewrite the title as a Conventional Commit header (see above)              |
 | `runner`         | string | `'"ubuntu-26.04"'`          | Runner labels as JSON: Linux x64 or arm64 with glibc, curl, git, jq, python3    |
 
 ## Secrets
@@ -197,6 +197,6 @@ template.
   key. This workflow runs the unmodified Claude Code CLI with a token from
   `claude setup-token`, the documented way to use a subscription in CI.
 - A model released after the pinned Claude Code version may need a newer one:
-  bump it in `setup-claude-code`.
+  bump it in the tool manifest (`install-tool`'s `tools.json`).
 - If the repository squash-merges with the pull request description as the commit
   message, the two HTML comments end up in that message.

@@ -13,6 +13,10 @@ Each job is independently toggleable.
 jobs:
   security:
     uses: KevinDeBenedetti/github-workflows/.github/workflows/security.yml@v0.57.0 # x-release-please-version
+    permissions:
+      security-events: write  # upload the Gitleaks and CodeQL results to code scanning
+      actions: read           # code scanning reads the workflow run metadata
+      contents: read
     with:
       run-osv-scan: true
       run-node-audit: false   # deprecated, on by default until its removal
@@ -62,6 +66,6 @@ jobs:
 - CodeQL analyses interpreted languages with `build-mode: none`; compiled ones (`go`, `c-cpp`, `swift`) use `autobuild`.
 - Gitleaks SARIF results are uploaded to the Security tab on failure, unless `secret-scan-upload-sarif: false`. On a private repository without GitHub Code Security, code scanning is unavailable and the upload fails; the step is `continue-on-error`, so only its error annotations show it. Turn the upload off there: the findings stay in the job log.
 - CodeQL runs in a matrix — add multiple languages to scan them in parallel.
-- Requires `security-events: write` permission for Gitleaks and CodeQL (granted automatically). The secret-scan job requests it even with the upload off: job permissions cannot depend on an input.
+- The calling job grants `security-events: write`, `actions: read` and `contents: read`, as in Usage: the secret-scan and CodeQL jobs request them, and a caller that grants less fails at startup. The secret-scan job requests `security-events: write` even with the upload off: job permissions cannot depend on an input.
 - This workflow declares no secrets; Gitleaks is installed directly from its GitHub release and runs with no license.
 - Use the [`secret-scan`](../actions/secret-scan.md) action directly for a secret scan outside this workflow.

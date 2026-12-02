@@ -12,8 +12,13 @@ on:
   pull_request:
     branches: [main]
 
+# Deny-all default: each job grants only what the workflow it calls requests.
+permissions: {}
+
 jobs:
   ci:
+    permissions:
+      contents: read
     uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-node.yml@v0.57.0 # x-release-please-version
     with:
       node-version: '24'

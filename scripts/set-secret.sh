@@ -9,7 +9,8 @@
 # NAME   the secret's name.
 # REPO   owner/name, or a bare name under this repository's owner. With none:
 #        this repository and each one in its PROPAGATE_REPOSITORIES variable
-#        (one per line, an optional `:branch` suffix ignored).
+#        (one per line or comma-separated, an optional `:branch` suffix
+#        ignored).
 #
 # The value is the first line of stdin, never an argument: piped
 # (`pbpaste | scripts/set-secret.sh NAME`), or typed at a prompt that does not
@@ -31,11 +32,14 @@ shift
   echo "❌ '$NAME' is not a secret name (letters, digits and _)" >&2
   exit 2
 }
-for repo in "$@"; do
-  [[ $repo =~ ^([A-Za-z0-9][A-Za-z0-9-]*/)?[A-Za-z0-9._][A-Za-z0-9._-]*$ ]] || {
-    echo "❌ '$repo' is not a repository (owner/name or name)" >&2
+check_repo() {
+  [[ $1 =~ ^([A-Za-z0-9][A-Za-z0-9-]*/)?[A-Za-z0-9._][A-Za-z0-9._-]*$ ]] || {
+    echo "❌ '$1' is not a repository (owner/name or name)" >&2
     exit 2
   }
+}
+for repo in "$@"; do
+  check_repo "$repo"
 done
 
 # The value, before any call to GitHub.
@@ -60,11 +64,16 @@ OWNER="${HERE%%/*}"
 REPOS=("$@")
 if [ "${#REPOS[@]}" -eq 0 ]; then
   REPOS=("$HERE")
-  # No variable: this repository only.
+  # No variable: this repository only. Entries are one per line or
+  # comma-separated, name or name:branch: the format propagate-release.sh reads.
   while IFS= read -r line; do
-    line="$(echo "${line%%:*}" | xargs)"
-    [ -z "$line" ] || REPOS+=("$line")
-  done < <(gh variable get PROPAGATE_REPOSITORIES 2> /dev/null || true)
+    line="${line%%:*}"
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    [ -n "$line" ] || continue
+    check_repo "$line"
+    REPOS+=("$line")
+  done < <(gh variable get PROPAGATE_REPOSITORIES 2> /dev/null | tr ',' '\n' || true)
 fi
 
 ERR=$(mktemp "${TMPDIR:-/tmp}/set-secret.XXXXXX")

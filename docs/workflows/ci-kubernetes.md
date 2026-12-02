@@ -65,7 +65,7 @@ jobs:
 
 - The two jobs are independent: `kubeconform` is gated by `run-kubeconform`, `env-example` by `run-env-example`.
 - Enable `kubeconform-ignore-missing-schemas` for custom CRDs not in the catalog (e.g. Tetragon `TracingPolicy`, Kyverno `ClusterPolicy`).
-- A chart is rendered as `helm template <directory name> <chart> -f <values>…`, a kustomization with `kustomize build`. Helm and kustomize are installed only when the matching input is set, pinned and checked like kubeconform. A chart's dependencies must be vendored in its `charts/` folder: nothing is pulled.
+- A chart is rendered as `helm template <directory name> <chart> -f <values>…` (the directory name lowercased into a valid release name), a kustomization with `kustomize build`. Helm and kustomize are installed only when the matching input is set, pinned and checked like kubeconform. A chart's dependencies must be vendored in its `charts/` folder: nothing is pulled.
 - Keep chart and kustomization sources out of `kubeconform-paths`: templates and `kustomization.yaml` files are not manifests, and fail the raw validation.
 - `deprecated-api-version` reads the same manifests against that version's built-in schemas. A resource of a built-in API group with no schema there (`batch/v1beta1` `CronJob` at 1.25, …) fails with an annotation on its file; a CRD without a schema is not reported. Quote the versions: YAML reads `1.30` as the number `1.3`.
 - The `.env.example` check fails listing any missing keys (matched as `^KEY=`).

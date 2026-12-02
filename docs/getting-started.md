@@ -294,7 +294,7 @@ jobs:
 | `ci-prek.yml`             | prek / pre-commit hooks run server-side (`prek run --all-files`)                                                                       | [→](workflows/ci-prek.md)             |
 | `ci-docker.yml`           | Build a Docker image without pushing it, with a read-only token                                                                        | [→](workflows/ci-docker.md)           |
 | `cd-docker.yml`           | Build & push a Docker image to GHCR, for one or several platforms                                                                      | [→](workflows/cd-docker.md)           |
-| `cd-docs.yml`             | Sync docs to a centralized docs repository                                                                                             | [→](workflows/cd-docs.md)             |
+| `cd-docs.yml`             | Verify the docs before the central docs site polls them                                                                                | [→](workflows/cd-docs.md)             |
 | `release.yml`             | Automated releases via release-please                                                                                                  | [→](workflows/release.md)             |
 | `propagate-release.yml`   | A pull request in each consumer repository moves its pins to the new release                                                           | [→](workflows/propagate-release.md)   |
 | `renovate.yml`            | Renovate run with a GitHub App's token, on the shared preset `KevinDeBenedetti/renovate-config`                                        | [→](workflows/renovate.md)            |
@@ -363,7 +363,9 @@ Complete ready-to-use caller files live in [`examples/`](https://github.com/Kevi
 | `vue-react.yml` | Vue / React (Vite) |
 | `fastapi.yml` | FastAPI (Python) |
 | `monorepo.yml` | Monorepo with change detection |
+| `dependabot.yml` | Bot commit guard on pull requests |
 | `pr-description.yml` | PR descriptions written by Claude Code |
 | `cleanup-ghcr.yml` | Weekly GHCR retention |
 | `cleanup-runs.yml` | Weekly workflow-run retention |
 | `cleanup-deployments.yml` | Weekly deployment-record retention |
+| `prek.toml` | prek hooks to drop at a project root |

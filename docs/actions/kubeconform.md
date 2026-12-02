@@ -1,3 +1,7 @@
+---
+title: Action — kubeconform
+---
+
 # Action — kubeconform
 
 Validates Kubernetes manifests with [kubeconform](https://github.com/yannh/kubeconform):
@@ -43,6 +47,6 @@ steps:
   enabling validation of common CRD types beyond the built-in Kubernetes schemas.
 - Helm values files (`*-values.yaml`) are excluded by default since they are not valid Kubernetes
   manifests.
-- A chart's release name is its directory name. Paths with spaces are not supported in `helm-charts` and `kustomizations`.
-- The removed-API check does not report a CRD without a schema: only the API groups Kubernetes itself serves count.
+- A chart's release name is its directory name, made a valid one: lowercase, any other character than a letter, a digit or `-` replaced by `-` (`charts/My_App` renders as `my-app`). A chart at `.` takes the name of the directory it is in. Paths with spaces are not supported in `helm-charts` and `kustomizations`.
+- The removed-API check does not report a CRD without a schema: only the API groups Kubernetes itself serves count. A resource the target version's schema refuses is reported as an error of its own.
 - The script is `kubeconform.sh`; its tests are in `tests/kubeconform.bats`.

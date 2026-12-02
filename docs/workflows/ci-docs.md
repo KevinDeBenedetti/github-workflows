@@ -31,7 +31,7 @@ jobs:
 | `run-docs-link-check`          | boolean | `false`            | Check that no relative links in `docs/` escape the `docs/` directory                                 |
 | `run-docs-external-link-check` | boolean | `false`            | Check the `http(s)` links of the `docs/` markdown files changed by the push or pull request (lychee) |
 | `run-vitepress-check`          | boolean | `false`            | Check `docs/` markdown for unescaped Vue interpolations that break the VitePress SSR build           |
-| `docs-directory`               | string  | `docs`             | Path to the docs folder checked by `docs-link-check`, `docs-external-link-check` and `vitepress-check` |
+| `docs-directory`               | string  | `docs`             | Path to the docs folder checked by `docs-link-check`, `docs-external-link-check` and `vitepress-check`; a folder that does not exist fails them |
 | `runner`                       | string  | `'"ubuntu-26.04"'` | Runner labels as JSON — e.g. `'"ubuntu-26.04"'` or `'"ubicloud-standard-2"'`                         |
 
 ## Jobs

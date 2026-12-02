@@ -1,3 +1,7 @@
+---
+title: Action — check-vitepress-md
+---
+
 # Action — check-vitepress-md
 
 Detects unescaped Vue template interpolations (<code v-pre>{{ expr }}</code>) in
@@ -21,7 +25,7 @@ steps:
 
 | Input            | Default | Description                          |
 | ---------------- | ------- | ------------------------------------ |
-| `docs-directory` | `docs`  | Path to the docs folder to scan      |
+| `docs-directory` | `docs`  | Path to the docs folder to scan; `.` for the repository root. A folder that does not exist fails the step |
 
 ## Notes
 

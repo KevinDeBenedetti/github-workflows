@@ -92,3 +92,22 @@ sets() { grep '^secret set' "$STUB/gh.log" || true; }
   [ "$status" -eq 2 ]
   [ ! -f "$STUB/gh.log" ] || [ -z "$(sets)" ]
 }
+
+@test "PROPAGATE_REPOSITORIES written comma-separated reaches every repository" {
+  printf 'app:main, site\ntools\n' > "$STUB/variable"
+  run bash "$SCRIPT" MY_TOKEN <<< 's3cret'
+  [ "$status" -eq 0 ]
+  [ "$(sets)" = "$(printf '%s\n' \
+    'secret set MY_TOKEN --repo me/hub' \
+    'secret set MY_TOKEN --repo me/app' \
+    'secret set MY_TOKEN --repo me/site' \
+    'secret set MY_TOKEN --repo me/tools')" ]
+}
+
+@test "an entry of PROPAGATE_REPOSITORIES that is not a repository is refused before any is touched" {
+  printf 'app\n--help\n' > "$STUB/variable"
+  run bash "$SCRIPT" MY_TOKEN <<< 's3cret'
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"'--help' is not a repository"* ]]
+  [ -z "$(sets)" ]
+}

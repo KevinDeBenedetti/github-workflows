@@ -1,3 +1,7 @@
+---
+title: Action — shellcheck
+---
+
 # Action — shellcheck
 
 Runs [ShellCheck](https://www.shellcheck.net/) on all `.sh` files in the repository, and on the extensionless scripts `extra-paths` names.

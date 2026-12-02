@@ -1,3 +1,7 @@
+---
+title: Deploy — Docs to Central Repo
+---
+
 # Deploy — Docs to Central Repo
 
 Verifies a repo's `docs/` before the centralized docs site
@@ -21,7 +25,7 @@ jobs:
 
 | Input              | Type   | Default                                         | Description                                                                        |
 | ------------------ | ------ | ----------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `docs-directory`   | string | `docs`                                          | Docs folder in the calling repo, verified by the `verify` job                       |
+| `docs-directory`   | string | `docs`                                          | Docs folder in the calling repo, verified by the `verify` job; a folder that does not exist fails it |
 | `check-external-links` | boolean | `true`                                    | Also check the `http(s)` links of the Markdown files the push changed (lychee)      |
 | `runner`           | string | `'"ubuntu-26.04"'`                              | Runner labels as JSON: GitHub's or Ubicloud's, e.g. `'"ubicloud-standard-2"'`       |
 | `client-id`        | string | `''`                                            | **Deprecated, leave empty.** When set, the legacy `docs-updated` dispatch is also sent (see below) |

@@ -1,7 +1,7 @@
 name: CI/CD
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Standalone — FastAPI à la racine
+# Standalone — FastAPI at the repository root
 # ─────────────────────────────────────────────────────────────────────────────
 
 on:
@@ -10,8 +10,13 @@ on:
   pull_request:
     branches: [main]
 
+# Deny-all default: each job grants only what the workflow it calls requests.
+permissions: {}
+
 jobs:
   ci:
+    permissions:
+      contents: read
     uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-python.yml@v0.57.0 # x-release-please-version
     with:
       python-version: '3.12'

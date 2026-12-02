@@ -153,3 +153,18 @@ checked() { sed '1,/^--$/d' "$BATS_TEST_TMPDIR/lychee.args"; }
   [ "$status" -eq 0 ]
   [ "$(cat lychee.token)" = "<unset>" ]
 }
+
+@test "fails when the docs directory does not exist, before lychee runs" {
+  DOCS_DIR=typo run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"::error::"*"typo"* ]]
+  [ ! -e lychee.runs ]
+}
+
+@test "checks the docs whether DOCS_DIR is written docs, ./docs, docs/, . or ./" {
+  for dir in docs ./docs docs/ ./docs/ . ./; do
+    DOCS_DIR="$dir" run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [[ "$(checked)" == *"docs/guide/b.md"* ]]
+  done
+}
