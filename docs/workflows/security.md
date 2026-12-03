@@ -4,7 +4,7 @@ title: Security
 
 # Security
 
-Runs **dependency audit → secret scanning → CodeQL SAST**. The audit reads every lockfile of the repository, whatever the ecosystem.
+Runs **dependency audit → secret scanning → CodeQL SAST**, and on pull requests an optional **dependency review**. The audit reads every lockfile of the repository, whatever the ecosystem.
 Each job is independently toggleable.
 
 ## Usage
@@ -52,6 +52,7 @@ jobs:
 | `audit-python` | `run-python-audit: true` (deprecated)    |
 | `secret-scan`  | `run-secret-scan: true`                  |
 | `codeql`       | `run-codeql: true` (matrix per language) |
+| `dependency-review` | `run-dependency-review: true`, pull request events only |
 
 ## Notes
 
@@ -63,7 +64,7 @@ jobs:
 - Only the PR scan is a real gate: on a push to a feature branch, the trusted commit is the branch's previous tip, which its author controls. Make the secret scan a required check on pull requests.
 - Inline `gitleaks:allow` comments still silence their line (existing fixtures keep working); the job warns when a change adds one. Set `secret-scan-ignore-inline-allow: true` to disregard them.
 - `audit-node` runs `pnpm audit`, `npm audit` or `bun audit` depending on the detected package manager, without installing the project or restoring its dependency cache: the audit reads the lockfile, so no dependency lifecycle script runs in this job.
-- CodeQL analyses interpreted languages with `build-mode: none`; compiled ones (`go`, `c-cpp`, `swift`) use `autobuild`.
+- CodeQL analyses interpreted languages with `build-mode: none`; compiled ones (`go`, `c-cpp`, `swift`, `java-kotlin`) use `autobuild`.
 - Gitleaks SARIF results are uploaded to the Security tab on failure, unless `secret-scan-upload-sarif: false`. On a private repository without GitHub Code Security, code scanning is unavailable and the upload fails; the step is `continue-on-error`, so only its error annotations show it. Turn the upload off there: the findings stay in the job log.
 - CodeQL runs in a matrix — add multiple languages to scan them in parallel.
 - The calling job grants `security-events: write`, `actions: read` and `contents: read`, as in Usage: the secret-scan and CodeQL jobs request them, and a caller that grants less fails at startup. The secret-scan job requests `security-events: write` even with the upload off: job permissions cannot depend on an input.

@@ -277,6 +277,15 @@ EOF
   refute grep -q '^DELETE' "$STUB_DIR/curl.log"
 }
 
+@test "an open pull request list GitHub answers unreadably stops the run before any deletion" {
+  old_run 801 1 2000-01-01T00:00:00Z
+  echo '{"unexpected":true}' > "$STUB_DIR/pulls-1.json"
+  run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"GitHub answered 200 listing /pulls: an unreadable page"* ]]
+  refute grep -q '^DELETE' "$STUB_DIR/curl.log"
+}
+
 @test "a listing stops after ten pages, and a run listed twice counts once" {
   export GITHUB_STEP_SUMMARY="$BATS_TEST_TMPDIR/summary.md"
   jq -n '{workflow_runs: [range(100) | {id: (1000 + .), workflow_id: 9, path: ".github/workflows/gone.yml",
@@ -524,4 +533,11 @@ EOF
   ARTIFACTS_OLDER_THAN_DAYS=007 run bash "$SCRIPT"
   [ "$status" -eq 0 ]
   [[ "$output" == *"Artifacts created before $(days_ago 7) (7 days) of any completed run: 0 to delete."* ]]
+}
+
+@test "GitHub out of reach: fails with curl's error" {
+  unreachable_github
+  run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"::error::GitHub answered 000 listing /actions/runs: GitHub could not be reached (curl: (7) Failed to connect"* ]]
 }

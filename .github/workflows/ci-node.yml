@@ -190,9 +190,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ inputs.working-directory }}/.next/cache
-          key: nextjs-${{ runner.os }}-${{ hashFiles(steps.setup.outputs.lockfile) }}-${{ github.sha }}
+          key: nextjs-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(steps.setup.outputs.lockfile) }}-${{ github.sha }}
           restore-keys: |
-            nextjs-${{ runner.os }}-${{ hashFiles(steps.setup.outputs.lockfile) }}-
+            nextjs-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(steps.setup.outputs.lockfile) }}-
 
       - name: Build
         if: inputs.run-build

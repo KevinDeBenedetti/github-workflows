@@ -29,7 +29,7 @@ steps:
 | `helm-charts` | string | `''` | Charts to render with `helm template`, one per line: the chart's directory, then its values files |
 | `kustomizations` | string | `''` | Kustomization directories to render with `kustomize build`, one per line |
 | `deprecated-api-version` | string | `''` | Kubernetes version to check for removed APIs; empty runs no check |
-| `exclude` | string | `.*-values\.yaml` | Regex passed to `-ignore-filename-pattern` to exclude files |
+| `exclude` | string | `.*-values\.yaml` | Regex passed to `-ignore-filename-pattern` to exclude files under `paths`; the rendered charts and kustomizations are always validated |
 | `include-crds-catalog` | string | `'true'` | Validate CRDs against the Datree CRDs-catalog |
 | `ignore-missing-schemas` | string | `'false'` | Skip validation for resources whose schema is not found (e.g. custom CRDs not in the catalog) |
 
@@ -37,7 +37,7 @@ steps:
 
 1. Install the pinned `kubeconform` with [`install-tool`](install-tool.md), and `helm` or `kustomize` when `helm-charts` or `kustomizations` is set
 2. Render each chart (`helm template`) and each kustomization (`kustomize build`) into `$RUNNER_TEMP/kubeconform-rendered`
-3. Run `kubeconform -strict -summary` on the manifests under `paths` (excluding files matching `exclude`) and on the rendered files
+3. Run `kubeconform -strict -summary` on the manifests under `paths` (excluding files matching `exclude`), then, in a call of its own, on the rendered files, which `exclude` never skips
 4. With `deprecated-api-version`, run kubeconform again against that version's built-in schemas, and fail on each resource of a built-in API group it has no schema for
 
 ## Notes

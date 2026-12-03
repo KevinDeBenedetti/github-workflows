@@ -2,7 +2,7 @@ name: CI/CD
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Standalone — Next.js at the repository root
-# pnpm or bun, detected from the lockfile
+# pnpm, bun or npm, detected from the lockfile
 # ─────────────────────────────────────────────────────────────────────────────
 
 on:

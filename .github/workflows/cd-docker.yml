@@ -242,7 +242,7 @@ jobs:
           secrets: ${{ secrets.BUILD_SECRETS }}
           provenance: false
           sbom: false
-          cache-from: ${{ inputs.registry-cache && format('type=registry,ref={0}', steps.image.outputs.cache) || format('type=gha,scope={0}-{1}', inputs.context, inputs.target) }}
+          cache-from: ${{ inputs.registry-cache && format('type=registry,ref={0}', steps.image.outputs.cache) || format('type=gha,scope={0}-{1}-{2}-{3}', inputs.context, inputs.target, inputs.dockerfile, inputs.image-name) }}
 
       # Findings go to the job summary. No SARIF upload: a job that declared
       # security-events: write would force every caller to grant it.
@@ -270,12 +270,13 @@ jobs:
           # repositories would otherwise only get mode=min, inline-only).
           provenance: ${{ inputs.provenance }}
           sbom: ${{ inputs.sbom }}
-          # GitHub Actions cache: the scope includes the target, so two
-          # stages of one context do not overwrite each other's cache.
+          # GitHub Actions cache: the scope includes the target, the
+          # Dockerfile and the image name, so two stages or two images of one
+          # context do not overwrite each other's cache.
           # Registry cache: one reference per image; a failed export does not
           # fail the build.
-          cache-from: ${{ inputs.registry-cache && format('type=registry,ref={0}', steps.image.outputs.cache) || format('type=gha,scope={0}-{1}', inputs.context, inputs.target) }}
-          cache-to: ${{ inputs.registry-cache && format('type=registry,ref={0},mode=max,ignore-error=true', steps.image.outputs.cache) || format('type=gha,scope={0}-{1},mode=max', inputs.context, inputs.target) }}
+          cache-from: ${{ inputs.registry-cache && format('type=registry,ref={0}', steps.image.outputs.cache) || format('type=gha,scope={0}-{1}-{2}-{3}', inputs.context, inputs.target, inputs.dockerfile, inputs.image-name) }}
+          cache-to: ${{ inputs.registry-cache && format('type=registry,ref={0},mode=max,ignore-error=true', steps.image.outputs.cache) || format('type=gha,scope={0}-{1}-{2}-{3},mode=max', inputs.context, inputs.target, inputs.dockerfile, inputs.image-name) }}
 
       - name: Export digest summary
         env:

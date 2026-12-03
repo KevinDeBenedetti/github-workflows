@@ -57,17 +57,12 @@ done
 SOURCE_TOKEN="${SOURCE_TOKEN:-$GITHUB_TOKEN}"
 [[ "$SOURCE" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || fail "SOURCE must be owner/name, not '$SOURCE'"
 [[ -z "$TAG" || "$TAG" =~ $release_re ]] || fail "TAG must be a release vX.Y.Z, not '$TAG'"
+# shellcheck source=.github/actions/propagate-release/github-api.sh
+. "$(dirname "${BASH_SOURCE[0]}")/github-api.sh"
 # The tokens travel only over TLS, to the API roots the runner names.
-api_url="${GITHUB_API_URL:-https://api.github.com}"
-api_url="${api_url%/}"
-graphql_url="${GITHUB_GRAPHQL_URL:-${api_url}/graphql}"
+api_url="$(api_root_url GITHUB_API_URL "${GITHUB_API_URL:-https://api.github.com}")"
+graphql_url="$(api_root_url GITHUB_GRAPHQL_URL "${GITHUB_GRAPHQL_URL:-${api_url}/graphql}")"
 server_url="${GITHUB_SERVER_URL:-https://github.com}"
-for url in "$api_url" "$graphql_url"; do
-  case "$url" in
-    https://[!/]*) ;;
-    *) fail "the API URLs must be https:// URLs, not '$url'" ;;
-  esac
-done
 owner="${SOURCE%%/*}"
 branch="bump/${SOURCE#*/}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -89,41 +84,21 @@ while IFS= read -r entry; do
 done < "$work/entries"
 [[ -s "$work/entries" ]] || fail "REPOSITORIES lists no repository"
 
-# api RESPONSE AUTH [curl args...]: prints the HTTP status; the body, error
-# answers included, lands in RESPONSE. AUTH names the header file to send; the
-# caller may set `accept` for another media type.
-api() {
-  local response="$1" auth="$2"
-  shift 2
-  curl -sS --retry 3 --retry-delay 2 --max-time 60 \
-    -H @"$work/$auth" \
-    -H "Accept: ${accept:-application/vnd.github+json}" \
-    -H 'X-GitHub-Api-Version: 2022-11-28' \
-    -o "$response" -w '%{http_code}' "$@"
-}
-# GitHub's message, flattened and stripped of '::' so it cannot inject a
-# workflow command.
-message() {
-  local text
-  text="$(jq -r '.message? // (.errors? // [] | map(.message) | join("; ")) // empty' "$1" 2> /dev/null || true)"
-  text="${text//$'\n'/ }"
-  printf '%s' "${text//::/: :}"
-}
 # post RESPONSE PATH_OR_URL PAYLOAD [METHOD]: sends PAYLOAD as JSON, prints the
 # HTTP status.
 post() {
-  api "$1" auth-header -X "${4:-POST}" -H 'Content-Type: application/json' --data-binary @"$3" "$2"
+  api "$1" "$work/auth-header" -X "${4:-POST}" -H 'Content-Type: application/json' --data-binary @"$3" "$2"
 }
 
 # The release and its commit.
 source_root="${api_url}/repos/${SOURCE}"
 if [[ -z "$TAG" ]]; then
-  status="$(api "$work/latest.json" source-auth-header "$source_root/releases/latest")"
+  status="$(api "$work/latest.json" "$work/source-auth-header" "$source_root/releases/latest")"
   [[ "$status" == 200 ]] || fail "GitHub answered $status reading the latest release of $SOURCE: $(message "$work/latest.json")"
   TAG="$(jq -r '.tag_name // empty' "$work/latest.json")"
   [[ "$TAG" =~ $release_re ]] || fail "the latest release of $SOURCE is not a vX.Y.Z tag: '$TAG'"
 fi
-status="$(api "$work/commit.json" source-auth-header "$source_root/commits/$TAG")"
+status="$(api "$work/commit.json" "$work/source-auth-header" "$source_root/commits/$TAG")"
 [[ "$status" == 200 ]] || fail "GitHub answered $status reading $TAG of $SOURCE: $(message "$work/commit.json")"
 sha="$(jq -r '.sha // empty' "$work/commit.json")"
 [[ "$sha" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]] || fail "unexpected commit for $TAG: '$sha'"
@@ -154,7 +129,7 @@ propagate() {
   dir="$work/repos/$name"
   mkdir -p "$dir/files"
 
-  status="$(api "$dir/repo.json" auth-header "$root")"
+  status="$(api "$dir/repo.json" "$work/auth-header" "$root")"
   case "$status" in
     200) ;;
     403 | 404) problem "not reachable (GitHub answered $status): install the GitHub App on it" || return ;;
@@ -167,10 +142,10 @@ propagate() {
   [[ -n "$base" ]] || base="$(jq -r '.default_branch // empty' "$dir/repo.json")"
   [[ "$base" =~ ^[A-Za-z0-9._/-]+$ ]] || problem "unexpected branch name '$base'" || return
 
-  status="$(api "$dir/base.json" auth-header "$root/git/ref/heads/$base")"
+  status="$(api "$dir/base.json" "$work/auth-header" "$root/git/ref/heads/$base")"
   [[ "$status" == 200 ]] || problem "GitHub answered $status reading the branch $base: $(message "$dir/base.json")" || return
   base_sha="$(jq -r '.object.sha' "$dir/base.json")"
-  status="$(api "$dir/tree.json" auth-header "$root/git/trees/$base_sha?recursive=1")"
+  status="$(api "$dir/tree.json" "$work/auth-header" "$root/git/trees/$base_sha?recursive=1")"
   [[ "$status" == 200 ]] || problem "GitHub answered $status reading the files of $base: $(message "$dir/tree.json")" || return
   if jq -e '.truncated == true' "$dir/tree.json" > /dev/null; then
     problem "too many files to list in one request" || return
@@ -185,7 +160,7 @@ propagate() {
   while IFS=$'\t' read -r path mode blob; do
     [[ "$blob" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]] || problem "unexpected blob for $path" || return
     mkdir -p "$(dirname "$dir/files/$path")"
-    status="$(accept=application/vnd.github.raw api "$dir/files/$path" auth-header "$root/git/blobs/$blob")"
+    status="$(accept=application/vnd.github.raw api "$dir/files/$path" "$work/auth-header" "$root/git/blobs/$blob")"
     [[ "$status" == 200 ]] || problem "GitHub answered $status reading $path" || return
     printf '%s\n' "$dir/files/$path" >> "$dir/paths"
   done < "$dir/files.tsv"
@@ -231,7 +206,7 @@ propagate() {
 
   # The branch already holds this tree on this base: nothing to push again.
   existing=""
-  status="$(api "$dir/head.json" auth-header "$root/git/ref/heads/$branch")"
+  status="$(api "$dir/head.json" "$work/auth-header" "$root/git/ref/heads/$branch")"
   case "$status" in
     200) existing="$(jq -r '.object.sha' "$dir/head.json")" ;;
     404) ;;
@@ -239,7 +214,7 @@ propagate() {
   esac
   commit=""
   if [[ -n "$existing" ]]; then
-    status="$(api "$dir/existing.json" auth-header "$root/git/commits/$existing")"
+    status="$(api "$dir/existing.json" "$work/auth-header" "$root/git/commits/$existing")"
     if [[ "$status" == 200 ]] &&
       jq -e --arg tree "$new_tree" --arg parent "$base_sha" \
         '.tree.sha == $tree and (.parents | length) == 1 and .parents[0].sha == $parent' "$dir/existing.json" > /dev/null; then
@@ -274,7 +249,7 @@ propagate() {
     done < "$dir/moves.tsv"
     printf '\nOpened by the release of %s. The next release updates this pull request: a commit pushed to its branch is overwritten then.\n' "$SOURCE"
   } > "$dir/body.md"
-  status="$(api "$dir/pulls.json" auth-header "$root/pulls?state=open&head=${owner}:${branch}&base=${base}")"
+  status="$(api "$dir/pulls.json" "$work/auth-header" "$root/pulls?state=open&head=${owner}:${branch}&base=${base}")"
   [[ "$status" == 200 ]] || problem "GitHub answered $status listing the pull requests: $(message "$dir/pulls.json")" || return
   number="$(jq -r '.[0].number // empty' "$dir/pulls.json")"
   if [[ -n "$number" ]]; then
@@ -302,7 +277,7 @@ propagate() {
   # target branch allow: a ruleset can narrow them, to rebase only for
   # instance. A private repository on GitHub Free has no rules (GitHub
   # answers 403): its settings decide alone.
-  status="$(api "$dir/rules.json" auth-header "$root/rules/branches/$base")"
+  status="$(api "$dir/rules.json" "$work/auth-header" "$root/rules/branches/$base")"
   [[ "$status" == 200 ]] || echo '[]' > "$dir/rules.json"
   method="$(jq -rn --slurpfile repo "$dir/repo.json" --slurpfile rules "$dir/rules.json" '
     $repo[0] as $settings

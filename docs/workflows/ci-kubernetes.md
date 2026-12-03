@@ -15,6 +15,8 @@ CRDs-catalog for CRD-backed resources (cert-manager, Traefik, …).
 jobs:
   ci:
     uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-kubernetes.yml@v0.57.0 # x-release-please-version
+    permissions:
+      contents: read
     with:
       kubeconform-paths: kubernetes/
       kubeconform-include-crds-catalog: true
@@ -27,6 +29,8 @@ minor checked for removed APIs:
 jobs:
   ci:
     uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-kubernetes.yml@v0.57.0 # x-release-please-version
+    permissions:
+      contents: read
     with:
       kubeconform-paths: kubernetes/manifests/
       kubeconform-helm-charts: |
@@ -48,7 +52,7 @@ jobs:
 | `kubeconform-kustomizations`         | string  | `''`                 | Kustomization directories to render with `kustomize build`, one per line    |
 | `kubernetes-version`                 | string  | `''`                 | Kubernetes version of the schemas (e.g. `'1.33'`); empty is the latest      |
 | `deprecated-api-version`             | string  | `''`                 | Kubernetes version to check for removed APIs (e.g. the next minor); empty runs no check |
-| `kubeconform-exclude`                | string  | `'.*-values\.yaml'`  | Filename pattern to exclude from validation                                 |
+| `kubeconform-exclude`                | string  | `'.*-values\.yaml'`  | Filename pattern to exclude from validation under `kubeconform-paths`; the rendered charts and kustomizations are always validated |
 | `kubeconform-include-crds-catalog`   | boolean | `true`               | Also validate against the Datree CRDs-catalog (cert-manager, Traefik, …)    |
 | `kubeconform-ignore-missing-schemas` | boolean | `false`              | Skip resources with no schema in any configured location (custom CRDs)      |
 | `run-env-example`                    | boolean | `false`              | Check that `.env.example` contains all required keys                        |

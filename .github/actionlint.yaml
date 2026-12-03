@@ -9,11 +9,16 @@ self-hosted-runner:
 
 # `uses: $/…` (GitHub's self-repository syntax, 2026-07) is unknown to
 # actionlint (1.7.12 and main, checked 2026-10-24): it reports both forms as
-# malformed. Ignore exactly those two messages, nothing else — the referenced
+# malformed. Ignore exactly those two messages for it — the referenced
 # actions and workflows are then not input-checked here; ci-cd.yml still runs
 # them through `./` refs, which actionlint does check. Drop once supported.
+# actionlint >= 1.7.12 also ships stale metadata for
+# actions/create-github-app-token@v3 and falsely flags its `client-id` input or
+# a "missing app-id" (propagate-release.yml, renovate.yml, tool-checksums.yml,
+# cd-docs.yml): ignored here, so CI, the prek hook and a local run agree.
 paths:
   .github/workflows/**/*.{yml,yaml}:
     ignore:
       - '"\$/[^"]*" in invalid format because ref is missing'
       - 'reusable workflow call "\$/'
+      - 'create-github-app-token'

@@ -47,7 +47,7 @@ steps:
 
 1. Resolve package manager from the nearest lockfile — `working-directory` first, then the repository root, so workspace members work (`bun.lockb` / `bun.lock` → bun, `package-lock.json` → npm, otherwise → pnpm)
 2. Setup pnpm, bun or npm (with Node.js); pnpm and bun at the version the `packageManager` field names, unless an input sets one
-3. Restore cache (pnpm store, `~/.bun/install/cache`, or `~/.npm` via setup-node), keyed on the hash of the resolved lockfile — the repository root's for a workspace member, so a monorepo app's cache follows its dependency set instead of sharing one never-refreshed entry. Skipped with `cache: 'false'`
+3. Restore cache (pnpm store, `~/.bun/install/cache`, or `~/.npm` via setup-node), keyed on the runner's OS and architecture and the hash of the resolved lockfile — the repository root's for a workspace member, so a monorepo app's cache follows its dependency set instead of sharing one never-refreshed entry. Skipped with `cache: 'false'`
 4. Install dependencies (`pnpm install --frozen-lockfile`, `bun install --frozen-lockfile` or `npm ci`, the latter run where `package-lock.json` lives)
 
 Step 1 also resolves the framework (`next.config.*` → `next`, `nuxt.config.*` → `nuxt`, otherwise `vite`, unless `framework` forces one) and its build directory.

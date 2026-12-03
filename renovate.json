@@ -66,6 +66,17 @@
       "matchStrings": [
         "- (?<depName>ubuntu)-(?<currentValue>\\d+\\.\\d+(?:-arm)?)"
       ]
+    },
+    {
+      "customType": "regex",
+      "description": "Python packages a prek hook installs (additional_dependencies in prek.toml: PyYAML for the consistency check), pinned with ==. No other manager reads them, and an unpinned one installs whatever PyPI serves that day.",
+      "managerFilePatterns": [
+        "/^prek\\.toml$/"
+      ],
+      "datasourceTemplate": "pypi",
+      "matchStrings": [
+        "\"(?<depName>[A-Za-z0-9_.-]+)==(?<currentValue>[^\"\\s]+)\""
+      ]
     }
   ],
   "packageRules": [

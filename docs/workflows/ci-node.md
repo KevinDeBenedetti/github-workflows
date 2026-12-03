@@ -13,6 +13,8 @@ Auto-detects **pnpm**, **bun** or **npm** from the lockfile.
 jobs:
   ci:
     uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-node.yml@v0.57.0 # x-release-please-version
+    permissions:
+      contents: read
     with:
       node-version: '24'
       working-directory: '.'
@@ -61,5 +63,5 @@ jobs:
 - Setting `framework: auto` (default) detects the framework from config files (`next.config.*`, `nuxt.config.*`).
 - A Next.js app, detected or set with `framework: next`, gets its `.next/cache` build cache restored before the build.
 - Steps are individually skippable with their `run-*` flags, which is useful for partial pipelines (e.g. build-only).
-- The dependency cache and the Next.js build cache are keyed on the lockfile [`setup-node`](../actions/setup-node.md) resolves — the repository root's for a workspace member — so a monorepo app gets a cache that follows its dependency set.
+- The dependency cache and the Next.js build cache are keyed on the runner's OS and architecture and on the lockfile [`setup-node`](../actions/setup-node.md) resolves — the repository root's for a workspace member — so a monorepo app gets a cache that follows its dependency set.
 - `timeout-minutes` cuts off a hung install, test or build: without it a job holds the runner (and bills the minutes) for up to 6 hours.

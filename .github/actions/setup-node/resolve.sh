@@ -148,9 +148,14 @@ audit_command="$pm audit --audit-level=high"
 
 framework="$INPUT_FRAMEWORK"
 if [[ "$framework" == auto ]]; then
-  if [[ -f "$DIR/next.config.ts" || -f "$DIR/next.config.js" || -f "$DIR/next.config.mjs" ]]; then
+  # Any extension: .js, .mjs, .cjs, .ts, .mts…
+  shopt -s nullglob
+  next_configs=("$DIR"/next.config.*)
+  nuxt_configs=("$DIR"/nuxt.config.*)
+  shopt -u nullglob
+  if ((${#next_configs[@]})); then
     framework=next
-  elif [[ -f "$DIR/nuxt.config.ts" || -f "$DIR/nuxt.config.js" ]]; then
+  elif ((${#nuxt_configs[@]})); then
     framework=nuxt
   else
     framework=vite

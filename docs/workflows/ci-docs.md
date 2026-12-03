@@ -45,7 +45,7 @@ jobs:
 
 ## Notes
 
-- `link-check` runs [lychee](https://github.com/lycheeverse/lychee) in offline mode — no external HTTP requests are made. Markdown without any link passes.
+- `link-check` runs [lychee](https://github.com/lycheeverse/lychee) in offline mode — no external HTTP requests are made. Markdown without any link passes, and so does a pattern that matches no file. lychee is the version pinned in [`install-tool`](../actions/install-tool.md), checked against its SHA-256. The patterns of `link-check-paths` reach lychee as written, with no shell in between: lychee expands them (`**` matches any depth, `docs/` itself included), and quotes around a pattern are not removed.
 - `docs-link-check` uses the [`check-docs-links`](../actions/check-docs-links.md) action.
 - `docs-external-link-check` uses the [`check-docs-external-links`](../actions/check-docs-external-links.md) action — lychee online, on the `docs/` files the push or pull request changed only, with github.com links checked through the job token.
 - `vitepress-check` uses the [`check-vitepress-md`](../actions/check-vitepress-md.md) action — guards against <code v-pre>{{ }}</code> interpolations that crash the VitePress SSR build (see [cd-docs](./cd-docs.md)).

@@ -147,8 +147,19 @@ human() { commit alice User Alice alice@example.test "${1:-1}"; }
   echo 403 > "$STUB_DIR/status"
   FAIL_ON_BOT_COMMITS=false run bash "$SCRIPT"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"::error::GitHub answered 403 listing the commits of pull request #7: Resource not accessible by integration — refusing to pass unchecked"* ]]
+  [[ "$output" == *"::error::GitHub answered 403 listing the commits of pull request #7: Resource not accessible by integration — refusing to pass unchecked (does the job grant pull-requests: read?)"* ]]
   [ ! -s "$GITHUB_OUTPUT" ]
+}
+
+@test "a page GitHub answers with something other than a list fails the check" {
+  echo '{"unexpected":true}' > "$STUB_DIR/commits-1.json"
+  run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"::error::GitHub answered 200 listing the commits of pull request #7: an unreadable page — refusing to pass unchecked"* ]]
+  printf 'not json' > "$STUB_DIR/commits-1.json"
+  run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"an unreadable page"* ]]
 }
 
 @test "an empty pull request passes; outside a pull request nothing is checked" {
@@ -178,4 +189,12 @@ human() { commit alice User Alice alice@example.test "${1:-1}"; }
   [ "$status" -eq 1 ]
   [[ "$output" == *"GITHUB_API_URL must be an https:// URL"* ]]
   [ ! -s "$STUB_DIR/curl.log" ]
+}
+
+@test "GitHub out of reach: refuses to pass, with curl's error" {
+  unreachable_github
+  run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"::error::GitHub answered 000 listing the commits of pull request #7: GitHub could not be reached (curl: (7) Failed to connect"*"refusing to pass unchecked"* ]]
+  [[ "$output" != *"does the job grant"* ]]
 }

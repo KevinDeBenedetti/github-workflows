@@ -19,6 +19,8 @@ gap offline.
 jobs:
   prometheus-rules:
     uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-prometheus.yml@v0.57.0 # x-release-please-version
+    permissions:
+      contents: read
     with:
       runner: '"ubuntu-26.04"'
 ```

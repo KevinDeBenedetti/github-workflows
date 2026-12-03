@@ -9,17 +9,28 @@ setup() {
   mkdir -p "$BATS_TEST_TMPDIR/bin"
   export LOG="$BATS_TEST_TMPDIR/args.log"
   # The removed-API pass (-output json) is logged apart and answers $FAKE_JSON,
-  # with the exit code $FAKE_JSON_EXIT.
+  # with the exit code $FAKE_JSON_EXIT. The first call of a pass logs to $LOG
+  # (or $LOG.removed), the next ones to the same name with .2, .3…
   cat > "$BATS_TEST_TMPDIR/bin/kubeconform" << 'SH'
 #!/usr/bin/env bash
+log() {
+  local file="$1" i=2
+  if [ -e "$file" ]; then
+    while [ -e "$file.$i" ]; do i=$((i + 1)); done
+    file="$file.$i"
+  fi
+  printf '%s\n' "${@:2}" > "$file"
+}
 case " $* " in
   *" -output json "*)
-    printf '%s\n' "$@" > "$LOG.removed"
+    log "$LOG.removed" "$@"
     cat "$FAKE_JSON"
     exit "${FAKE_JSON_EXIT:-0}"
     ;;
 esac
-printf '%s\n' "$@" > "$LOG"
+log "$LOG" "$@"
+# $FAKE_RENDERED_EXIT: the exit code of the call that validates what was rendered.
+[ "${@: -1}" != "$RUNNER_TEMP/kubeconform-rendered" ] || exit "${FAKE_RENDERED_EXIT:-0}"
 exit "${FAKE_EXIT:-0}"
 SH
   # helm and kustomize print one manifest naming their arguments.
@@ -83,14 +94,15 @@ SH
   [ "$(cat "$out/helm-1-api.yaml")" = "# helm template api charts/api -f charts/api/values.yaml -f charts/api/prod.yaml" ]
   [ "$(cat "$out/helm-2-web.yaml")" = "# helm template web charts/web" ]
   [ "$(cat "$out/kustomize-1-prod.yaml")" = "# kustomize build overlays/prod" ]
-  [ "$(tail -n 2 "$LOG" | paste -sd' ' -)" = "kubernetes/ $out" ]
+  [ "$(tail -n 1 "$LOG")" = "kubernetes/" ]
+  [ "$(tail -n 1 "$LOG.2")" = "$out" ]
 }
 
 @test "without manifests, only what was rendered is validated" {
   PATHS='' HELM_CHARTS=charts/api run bash "$SCRIPT"
   [ "$status" -eq 0 ]
   [ "$(tail -n 1 "$LOG")" = "$RUNNER_TEMP/kubeconform-rendered" ]
-  ! grep -qx 'kubernetes/' "$LOG"
+  [ "$(grep -cx 'kubernetes/' "$LOG")" -eq 0 ]
   PATHS='' run bash "$SCRIPT"
   [ "$status" -eq 1 ]
   [[ "$output" == *"::error::kubeconform: nothing to validate"* ]]
@@ -161,4 +173,33 @@ JSON
   [ "$(cat "$out/helm-1-my-app.yaml")" = "# helm template my-app ." ]
   [ "$(cat "$out/helm-2-web-ui.yaml")" = "# helm template web-ui charts/Web_UI" ]
   [ "$(cat "$out/helm-3-chart.yaml")" = "# helm template chart charts/___" ]
+}
+
+@test "the exclude pattern never skips what was rendered: it is validated in a call of its own" {
+  KUSTOMIZATIONS=deploy/values DEPRECATED_API_VERSION=1.34 run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  local out="$RUNNER_TEMP/kubeconform-rendered"
+  # The manifests, with the pattern; then what was rendered, without it.
+  [ "$(tail -n 1 "$LOG")" = "kubernetes/" ]
+  grep -qxF -- '-ignore-filename-pattern' "$LOG"
+  [ "$(tail -n 1 "$LOG.2")" = "$out" ]
+  [ "$(grep -cxF -- '-ignore-filename-pattern' "$LOG.2")" -eq 0 ]
+  grep -qxF -- '-strict' "$LOG.2"
+  # The removed-API pass reads both the same way.
+  [ "$(tail -n 1 "$LOG.removed")" = "kubernetes/" ]
+  grep -qxF -- '-ignore-filename-pattern' "$LOG.removed"
+  [ "$(tail -n 1 "$LOG.removed.2")" = "$out" ]
+  [ "$(grep -cxF -- '-ignore-filename-pattern' "$LOG.removed.2")" -eq 0 ]
+}
+
+@test "a failure in the manifests or in what was rendered fails the step, after both are validated" {
+  FAKE_EXIT=1 KUSTOMIZATIONS=overlays/prod run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [ -e "$LOG.2" ]
+  # Only what was rendered (an invalid resource under a `values` folder, the
+  # default exclude pattern kept): still a failure.
+  rm -f "$LOG" "$LOG".*
+  FAKE_RENDERED_EXIT=1 KUSTOMIZATIONS=deploy/values run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [ -e "$LOG.2" ]
 }

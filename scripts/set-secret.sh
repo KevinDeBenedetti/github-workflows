@@ -16,8 +16,9 @@
 # (`pbpaste | scripts/set-secret.sh NAME`), or typed at a prompt that does not
 # echo it. It reaches gh on stdin too, so it is on no command line.
 #
-# Exit: 0 every repository set, 1 an empty value or a repository that failed
-# (the others are still set), 2 a bad argument.
+# Exit: 0 every repository set, 1 an empty value, a PROPAGATE_REPOSITORIES that
+# could not be read (nothing set) or a repository that failed (the others are
+# still set), 2 a bad argument.
 set -uo pipefail
 
 usage() {
@@ -61,11 +62,23 @@ if ! HERE=$(gh repo view --json nameWithOwner --jq .nameWithOwner); then
 fi
 OWNER="${HERE%%/*}"
 
+ERR=$(mktemp "${TMPDIR:-/tmp}/set-secret.XXXXXX")
+trap 'rm -f "$ERR"' EXIT
+
 REPOS=("$@")
 if [ "${#REPOS[@]}" -eq 0 ]; then
   REPOS=("$HERE")
-  # No variable: this repository only. Entries are one per line or
-  # comma-separated, name or name:branch: the format propagate-release.sh reads.
+  # No variable: this repository only. Any other failure stops here, before a
+  # secret is set: the consumers would keep the old value. Entries are one per
+  # line or comma-separated, name or name:branch: the format
+  # propagate-release.sh reads.
+  if ! VARIABLE=$(gh variable get PROPAGATE_REPOSITORIES 2> "$ERR"); then
+    if ! grep -q 'was not found' "$ERR"; then
+      echo "❌ could not read PROPAGATE_REPOSITORIES: $(tr -s '\n' ' ' < "$ERR" | sed 's/ *$//')" >&2
+      exit 1
+    fi
+    VARIABLE=""
+  fi
   while IFS= read -r line; do
     line="${line%%:*}"
     line="${line#"${line%%[![:space:]]*}"}"
@@ -73,11 +86,8 @@ if [ "${#REPOS[@]}" -eq 0 ]; then
     [ -n "$line" ] || continue
     check_repo "$line"
     REPOS+=("$line")
-  done < <(gh variable get PROPAGATE_REPOSITORIES 2> /dev/null | tr ',' '\n' || true)
+  done < <(printf '%s\n' "$VARIABLE" | tr ',' '\n')
 fi
-
-ERR=$(mktemp "${TMPDIR:-/tmp}/set-secret.XXXXXX")
-trap 'rm -f "$ERR"' EXIT
 DONE=0
 FAILED=0
 for repo in "${REPOS[@]}"; do

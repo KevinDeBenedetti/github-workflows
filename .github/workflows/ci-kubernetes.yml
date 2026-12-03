@@ -15,7 +15,7 @@ on:
         required: false
         default: kubernetes/
       kubeconform-exclude:
-        description: Filename pattern to exclude from validation (e.g. '.*-values\.yaml')
+        description: Filename pattern to exclude from validation under kubeconform-paths (e.g. '.*-values\.yaml'); the rendered charts and kustomizations are always validated
         type: string
         required: false
         default: '.*-values\.yaml'

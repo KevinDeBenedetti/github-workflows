@@ -70,12 +70,22 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check markdown links
-        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+      # Pinned in .github/actions/install-tool/tools.json and checked against
+      # its SHA-256 before it is installed.
+      - name: Install lychee
+        uses: $/.github/actions/install-tool
         with:
-          args: --offline --no-progress ${{ inputs.link-check-paths }}
-          fail: true
-          failIfEmpty: false
+          tool: lychee
+
+      # One glob pattern per word, expanded by lychee, not the shell. A pattern
+      # that matches nothing passes; a broken link exits 2.
+      - name: Check markdown links
+        env:
+          LINK_CHECK_PATHS: ${{ inputs.link-check-paths }}
+        run: |
+          set -f
+          # shellcheck disable=SC2086
+          lychee --offline --no-progress $LINK_CHECK_PATHS
 
   # ── Docs relative-link check ─────────────────────────────────────────────────
   docs-link-check:

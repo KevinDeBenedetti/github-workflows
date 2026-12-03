@@ -35,6 +35,11 @@ case "$method $path" in
     ;;
   "POST /deployments/"*"/statuses")
     id="${path#/deployments/}"; id="${id%%/*}"
+    if [ -f "$STUB_DIR/unreachable-$id" ]; then
+      printf '000'
+      echo "curl: (7) Failed to connect to api.github.test port 443" >&2
+      exit 7
+    fi
     reply "$(cat "$STUB_DIR/status-$id" 2> /dev/null || echo 201)" '{"message":"nope"}'
     ;;
   "DELETE /deployments/"*)
@@ -139,7 +144,7 @@ deletions() {
   echo 403 > "$STUB_DIR/list-status"
   run bash "$SCRIPT"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"::error::GitHub answered 403 listing the deployments: Resource not accessible by integration"* ]]
+  [[ "$output" == *"::error::GitHub answered 403 listing the deployments: Resource not accessible by integration (does the job grant deployments: write?)"* ]]
 }
 
 @test "reads every page of the list" {
@@ -161,4 +166,36 @@ deletions() {
     [[ "$output" == "::error::"* ]]
   done
   [ ! -e "$STUB_DIR/curl.log" ]
+}
+
+@test "GitHub out of reach: fails with curl's error" {
+  unreachable_github
+  run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"::error::GitHub answered 000 listing the deployments: GitHub could not be reached (curl: (7) Failed to connect"* ]]
+  [[ "$output" != *"does the job grant"* ]]
+}
+
+@test "GitHub lost during the deletions: stops there instead of trying each one" {
+  deployment 1 prod 60
+  deployment 2 prod 50
+  deployment 3 prod 40
+  touch "$STUB_DIR/unreachable-1"
+  KEEP=1 run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"::error::GitHub could not be reached (curl: (7) Failed to connect"* ]]
+  [ "$(grep -vc '^GET' "$STUB_DIR/curl.log")" -eq 1 ]
+}
+
+@test "the listing stops after fifty pages and the summary says so" {
+  export GITHUB_STEP_SUMMARY="$BATS_TEST_TMPDIR/summary.md"
+  for page in $(seq 1 51); do
+    jq -n --argjson p "$page" '[range(100) | {id: ($p * 1000 + .), environment: "prod",
+      created_at: "2000-01-01T00:00:00Z", sha: ("a" * 40)}]' > "$STUB_DIR/deployments-$page.json"
+  done
+  DRY_RUN=true run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [ "$(grep -c '^GET /deployments?' "$STUB_DIR/curl.log")" -eq 50 ]
+  grep -qF 'GitHub lists at least 5000 deployments, the newest first: older ones were not looked at.' \
+    "$GITHUB_STEP_SUMMARY"
 }

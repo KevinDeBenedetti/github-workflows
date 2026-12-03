@@ -51,7 +51,7 @@ jobs:
     uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-node.yml@v0.57.0 # x-release-please-version
 ```
 
-Auto-detects `pnpm` or `bun` from your lockfile. Runs lint → typecheck → test → build.
+Auto-detects `pnpm`, `bun` or `npm` from your lockfile. Runs lint → typecheck → test → build.
 → [Full reference](workflows/ci-node.md)
 
 ---
@@ -320,7 +320,7 @@ steps:
 
 | Action                                                              | Description                                                                                      |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| [`setup-node`](actions/setup-node.md)                               | Install Node.js + pnpm/bun with cache                                                            |
+| [`setup-node`](actions/setup-node.md)                               | Install Node.js + pnpm/bun/npm with cache                                                        |
 | [`setup-python`](actions/setup-python.md)                           | Install Python + uv with cache                                                                   |
 | [`shellcheck`](actions/shellcheck.md)                               | Run ShellCheck on all `.sh` files                                                                |
 | [`bats`](actions/bats.md)                                           | Run Bats shell unit tests                                                                        |

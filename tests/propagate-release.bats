@@ -144,7 +144,7 @@ EOF
   [ "$(cat w.yml)" = "  - uses: o/src/.github/actions/setup@v1.1.0 # x-release-please-version" ]
 }
 
-@test "moving refs, an unlabelled SHA, a newer pin and another repository stay" {
+@test "moving refs, an unlabelled SHA, a newer pin and other repositories stay, an owner ending like the source's included" {
   printf '%s\n' \
     "uses: o/src/.github/workflows/a.yml@main" \
     "uses: o/src/.github/workflows/a.yml@v1" \
@@ -155,7 +155,10 @@ EOF
     "uses: o/src/.github/workflows/a.yml@v1.2.0" \
     "uses: o/src/.github/workflows/a.yml@$OLD # v2.0.0" \
     "uses: o/src2/.github/workflows/a.yml@v1.0.0" \
-    "uses: x/src/.github/workflows/a.yml@v1.0.0" > w.yml
+    "uses: x/src/.github/workflows/a.yml@v1.0.0" \
+    "uses: not-o/src/.github/workflows/a.yml@v1.0.0" \
+    "uses: x.o/src/.github/workflows/a.yml@$OLD # v1.0.0" \
+    "uses: x_o/src/.github/actions/setup@v1.0.0" > w.yml
   cp w.yml before.yml
   pins w.yml
   [ "$status" -eq 0 ]
@@ -401,4 +404,11 @@ EOF
   run env -u GITHUB_TOKEN REPOSITORIES=app bash "$SCRIPT"
   [ "$status" -ne 0 ]
   [ ! -f "$STUB_DIR/curl.log" ]
+}
+
+@test "GitHub out of reach: fails with curl's error" {
+  unreachable_github
+  REPOSITORIES=app run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"::error::GitHub answered 000 reading v1.1.0 of o/src: GitHub could not be reached (curl: (7) Failed to connect"* ]]
 }

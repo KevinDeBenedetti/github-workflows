@@ -18,6 +18,8 @@ server-side, turning the hooks into a gate instead of a convenience.
 jobs:
   prek:
     uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-prek.yml@v0.57.0 # x-release-please-version
+    permissions:
+      contents: read
     with:
       runner: '"ubuntu-26.04"'
 ```
@@ -71,4 +73,4 @@ Run a single hook instead of the whole suite:
   20 minutes: raise `timeout-minutes` rather than turning the cache off, since
   every later run with the same config restores it.
 - The action is pinned by commit SHA rather than by tag, since a mutable tag
-  is a supply-chain risk. Renovate bumps it via the trailing `# v3.0.0` comment.
+  is a supply-chain risk. Renovate bumps it via the trailing version comment.

@@ -45,6 +45,8 @@ says it would delete, then remove the `dry-run` line.
 Every other deployment is deleted, oldest first, `max-deletions` at most per
 run. GitHub refuses to delete an active deployment, so each one is first given
 the `inactive` status, then deleted. A deleted record cannot be restored.
+GitHub's listing is read up to 5,000 deployments, the newest first: when it
+holds more, the job summary says so and the older ones wait for a later run.
 
 ## Inputs
 
