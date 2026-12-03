@@ -91,66 +91,47 @@ esac
 GITHUB_SHA="${GITHUB_SHA:-}"
 [[ -z "$GITHUB_SHA" || "$GITHUB_SHA" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]] ||
   fail "GITHUB_SHA must be a full commit SHA, not '$GITHUB_SHA'"
-# The token travels only over TLS, to the API root the runner names.
-api_url="${GITHUB_API_URL:-https://api.github.com}"
-case "$api_url" in
-  https://[!/]*) ;;
-  *) fail "GITHUB_API_URL must be an https:// URL, not '$api_url'" ;;
-esac
-api_root="${api_url%/}/repos/${GITHUB_REPOSITORY}"
+# shellcheck source=.github/actions/cleanup-runs/github-api.sh
+. "$(dirname "${BASH_SOURCE[0]}")/github-api.sh"
+# Set by `list` (github-api.sh): the status of a refused page.
+list_status=""
+api_root="$(api_root_url GITHUB_API_URL "${GITHUB_API_URL:-https://api.github.com}")/repos/${GITHUB_REPOSITORY}"
 
 work="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/cleanup-runs.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 (umask 077 && printf 'Authorization: Bearer %s\n' "$GITHUB_TOKEN" > "$work/auth-header")
 
-# api RESPONSE [curl args...]: prints the HTTP status; the body, error answers
-# included, lands in RESPONSE.
-api() {
-  local response="$1"
-  shift
-  curl -sS --retry 3 --retry-delay 2 --max-time 60 \
-    -H @"$work/auth-header" \
-    -H 'Accept: application/vnd.github+json' \
-    -H 'X-GitHub-Api-Version: 2022-11-28' \
-    -o "$response" -w '%{http_code}' "$@"
-}
-message() { jq -r '.message? // empty' "$1" 2> /dev/null || true; }
-
-# list PATH ITEMS FIELDS OUT [PAGES]: FIELDS of each element of the ITEMS
-# array, page after page of PATH, one JSON value per line in OUT. PAGES pages
-# at most, ten by default: GitHub ends a filtered query at 1,000 results.
-list() {
-  local path="$1" items="$2" fields="$3" out="$4" pages="${5:-10}" page=1 sep='?' status
-  if [[ "$path" == *\?* ]]; then
-    sep='&'
-  fi
+# list_all PATH ITEMS FIELDS OUT [PAGES]: the shared `list` over PATH, OUT
+# emptied first; PAGES pages at most, ten by default: GitHub ends a filtered
+# query at 1,000 results. A cap reached is not an error here: the caller
+# counts what it got.
+list_all() {
+  local path="$1" items="$2" fields="$3" out="$4" pages="${5:-10}"
   : > "$out"
-  while ((page <= pages)); do
-    status="$(api "$work/page.json" "${api_root}${path}${sep}per_page=100&page=${page}")"
-    case "$status" in
-      200) ;;
-      403 | 404)
-        fail "GitHub answered $status listing ${path%%\?*}: $(message "$work/page.json") (does the job grant actions: write and pull-requests: read?)"
-        ;;
-      *) fail "GitHub answered $status listing ${path%%\?*}: $(message "$work/page.json")" ;;
-    esac
-    jq -c "${items}[] | ${fields}" "$work/page.json" >> "$out"
-    (($(jq "${items} | length" "$work/page.json") == 100)) || break
-    page=$((page + 1))
-  done
+  list "$work/page.json" "$work/auth-header" "${api_root}${path}" "$items" "$fields" "$out" "$pages" || case $? in
+    3) ;;
+    *)
+      case "$list_status" in
+        403 | 404)
+          fail "GitHub answered $list_status listing ${path%%\?*}: $(message "$work/page.json") (does the job grant actions: write and pull-requests: read?)"
+          ;;
+        *) fail "GitHub answered $list_status listing ${path%%\?*}: $(message "$work/page.json")" ;;
+      esac
+      ;;
+  esac
 }
 
 cutoff="$(jq -rn --argjson days "$OLDER_THAN_DAYS" '(now | floor) - $days * 86400 | strftime("%Y-%m-%d")')"
 
 # The old runs first: without any, nothing else needs asking.
-list "/actions/runs?status=completed&created=%3C${cutoff}" .workflow_runs \
+list_all "/actions/runs?status=completed&created=%3C${cutoff}" .workflow_runs \
   '{id, workflow_id, path, status, created_at, head_sha}' "$work/runs.jsonl"
 : > "$work/workflows.jsonl"
 : > "$work/protected.jsonl"
 : > "$work/kept.jsonl"
 if [[ -s "$work/runs.jsonl" ]]; then
-  list /actions/workflows .workflows '{id, state}' "$work/workflows.jsonl"
-  list "/pulls?state=open" . '.head.sha' "$work/protected.jsonl"
+  list_all /actions/workflows .workflows '{id, state}' "$work/workflows.jsonl"
+  list_all "/pulls?state=open" . '.head.sha' "$work/protected.jsonl"
   if [[ -n "$GITHUB_SHA" ]]; then
     jq -n --arg sha "$GITHUB_SHA" '$sha' >> "$work/protected.jsonl"
   fi
@@ -163,7 +144,7 @@ if [[ -s "$work/runs.jsonl" ]]; then
   if ((KEEP_RUNS > 0)); then
     while read -r id; do
       [[ "$id" =~ ^[0-9]+$ ]] || fail "unexpected workflow id '$id'"
-      status="$(api "$work/recent.json" "${api_root}/actions/workflows/${id}/runs?per_page=${KEEP_RUNS}")"
+      status="$(api "$work/recent.json" "$work/auth-header" "${api_root}/actions/workflows/${id}/runs?per_page=${KEEP_RUNS}")"
       [[ "$status" == 200 ]] ||
         fail "GitHub answered $status listing the runs of workflow ${id}: $(message "$work/recent.json")"
       jq -c '.workflow_runs[].id' "$work/recent.json" >> "$work/kept.jsonl"
@@ -207,13 +188,13 @@ artifacts_cutoff=""
 : > "$work/active.jsonl"
 if ((ARTIFACTS_OLDER_THAN_DAYS > 0)); then
   artifacts_cutoff="$(jq -rn --argjson days "$ARTIFACTS_OLDER_THAN_DAYS" '(now | floor) - $days * 86400 | strftime("%Y-%m-%d")')"
-  list /actions/artifacts .artifacts '{id, name, size_in_bytes, created_at, expired, run: .workflow_run.id}' \
+  list_all /actions/artifacts .artifacts '{id, name, size_in_bytes, created_at, expired, run: .workflow_run.id}' \
     "$work/artifacts.jsonl" "$ARTIFACT_PAGES"
   if jq -e --arg cutoff "$artifacts_cutoff" \
     'select(.expired != true and (.created_at | type) == "string" and .created_at < $cutoff)' \
     "$work/artifacts.jsonl" > /dev/null; then
     for state in queued in_progress waiting requested pending; do
-      list "/actions/runs?status=${state}" .workflow_runs .id "$work/state.jsonl"
+      list_all "/actions/runs?status=${state}" .workflow_runs .id "$work/state.jsonl"
       cat "$work/state.jsonl" >> "$work/active.jsonl"
     done
   fi
@@ -286,7 +267,7 @@ remove() {
     sleep "$DELETE_INTERVAL"
   fi
   requests=$((requests + 1))
-  status="$(api "$work/delete.json" -X DELETE "${api_root}/actions/$1/$2")"
+  status="$(api "$work/delete.json" "$work/auth-header" -X DELETE "${api_root}/actions/$1/$2")"
   case "$status" in
     204)
       echo "Deleted $3"

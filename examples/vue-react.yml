@@ -3,7 +3,7 @@ name: CI/CD
 # ─────────────────────────────────────────────────────────────────────────────
 # Standalone — Vue / React lib (Vite)
 # CI (lint, typecheck, test, build), then release-please on main
-# pnpm or bun, detected from the lockfile
+# pnpm, bun or npm, detected from the lockfile
 # ─────────────────────────────────────────────────────────────────────────────
 
 on:

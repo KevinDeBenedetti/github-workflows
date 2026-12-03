@@ -19,6 +19,8 @@ the docs are valid before they are published.
 jobs:
   docs:
     uses: KevinDeBenedetti/github-workflows/.github/workflows/cd-docs.yml@v0.57.0 # x-release-please-version
+    permissions:
+      contents: read
 ```
 
 ## Inputs

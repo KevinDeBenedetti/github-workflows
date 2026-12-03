@@ -338,3 +338,15 @@ docker_cache_to() {
   [[ "$output" == *"cd-docker.yml: step 'Build and push'"*"cannot read the gha cache scope"*"no argument for {1}"* ]]
   [[ "$output" != *"Traceback"* ]]
 }
+
+# A helper shared by several actions sits in each of their folders, the same.
+@test "the copies of a shared helper pass while they are the same, and fail once one differs" {
+  mkdir -p .github/actions/a .github/actions/b
+  printf 'api() { :; }\n' | tee .github/actions/a/github-api.sh > .github/actions/b/github-api.sh
+  check
+  [ "$status" -eq 0 ]
+  printf 'api() { true; }\n' > .github/actions/b/github-api.sh
+  check
+  [ "$status" -eq 1 ]
+  [[ "$output" == *".github/actions/b/github-api.sh differs from .github/actions/a/github-api.sh: copy one over the other"* ]]
+}

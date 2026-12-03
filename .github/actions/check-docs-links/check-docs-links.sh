@@ -69,10 +69,16 @@ fi
 
 for file in "${files[@]+"${files[@]}"}"; do
   file="${file#./}"
-  [[ "$file" == "$DOCS_DIR"/*.md ]] || continue
+  # Path of the file relative to the docs dir; the root (".") holds them all.
+  if [[ "$DOCS_DIR" == . ]]; then
+    [[ "$file" == *.md ]] || continue
+    rel="$file"
+  else
+    [[ "$file" == "$DOCS_DIR"/*.md ]] || continue
+    rel="${file#"$DOCS_DIR"/}"
+  fi
 
   # Directory of the file, relative to the docs dir ("" for top-level files).
-  rel="${file#"$DOCS_DIR"/}"
   base=""
   [[ "$rel" == */* ]] && base="${rel%/*}"
 

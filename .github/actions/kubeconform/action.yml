@@ -12,8 +12,9 @@ inputs:
     default: kubernetes/
   exclude:
     description: >
-      Regex pattern passed to -ignore-filename-pattern to exclude files
-      (e.g. '.*-values\.yaml').
+      Regex pattern passed to -ignore-filename-pattern to exclude files under
+      paths (e.g. '.*-values\.yaml'). The rendered charts and kustomizations
+      are always validated.
     required: false
     default: '.*-values\.yaml'
   include-crds-catalog:

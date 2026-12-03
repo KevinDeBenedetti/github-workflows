@@ -13,6 +13,8 @@ Each stage is independently toggleable.
 jobs:
   ci:
     uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-shell.yml@v0.57.0 # x-release-please-version
+    permissions:
+      contents: read
     with:
       run-shellcheck: true
       run-actionlint: true

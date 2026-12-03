@@ -59,42 +59,29 @@ esac
 : "${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is required}"
 [[ "$GITHUB_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] ||
   fail "GITHUB_REPOSITORY must be owner/name, not '$GITHUB_REPOSITORY'"
-# The token travels only over TLS, to the API root the runner names.
-api_url="${GITHUB_API_URL:-https://api.github.com}"
-case "$api_url" in
-  https://[!/]*) ;;
-  *) fail "GITHUB_API_URL must be an https:// URL, not '$api_url'" ;;
-esac
-api_root="${api_url%/}/repos/${GITHUB_REPOSITORY}"
+# shellcheck source=.github/actions/cleanup-deployments/github-api.sh
+. "$(dirname "${BASH_SOURCE[0]}")/github-api.sh"
+# Set by `list` (github-api.sh): the status of a refused page.
+list_status=""
+api_root="$(api_root_url GITHUB_API_URL "${GITHUB_API_URL:-https://api.github.com}")/repos/${GITHUB_REPOSITORY}"
 
 work="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/cleanup-deployments.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 (umask 077 && printf 'Authorization: Bearer %s\n' "$GITHUB_TOKEN" > "$work/auth-header")
 
-# api RESPONSE [curl args...]: prints the HTTP status; the body, error answers
-# included, lands in RESPONSE.
-api() {
-  local response="$1"
-  shift
-  curl -sS --retry 3 --retry-delay 2 --max-time 60 \
-    -H @"$work/auth-header" \
-    -H 'Accept: application/vnd.github+json' \
-    -H 'X-GitHub-Api-Version: 2022-11-28' \
-    -o "$response" -w '%{http_code}' "$@"
-}
-message() { jq -r '.message? // empty' "$1" 2> /dev/null || true; }
-
 # Every deployment, newest first (GitHub's order), one JSON value per line.
+# Stopped at the PAGES cap, the listing may miss the oldest ones.
 : > "$work/deployments.jsonl"
-page=1
-while ((page <= PAGES)); do
-  status="$(api "$work/page.json" "${api_root}/deployments?per_page=100&page=${page}")"
-  [[ "$status" == 200 ]] ||
-    fail "GitHub answered $status listing the deployments: $(message "$work/page.json") (does the job grant deployments: write?)"
-  jq -c '.[] | {id, environment, created_at, sha}' "$work/page.json" >> "$work/deployments.jsonl"
-  (($(jq length "$work/page.json") == 100)) || break
-  page=$((page + 1))
-done
+capped=false
+list "$work/page.json" "$work/auth-header" "${api_root}/deployments" . '{id, environment, created_at, sha}' \
+  "$work/deployments.jsonl" "$PAGES" || case $? in
+  3) capped=true ;;
+  *)
+    hint=""
+    [[ "$list_status" != 40[34] ]] || hint=" (does the job grant deployments: write?)"
+    fail "GitHub answered $list_status listing the deployments: $(message "$work/page.json")$hint"
+    ;;
+esac
 
 # The deployments to delete, oldest first: older than the cutoff and not among
 # the KEEP most recent of their environment.
@@ -122,13 +109,16 @@ while IFS= read -r deployment; do
   fi
   ((deleted + failed == 0)) || sleep "$DELETE_INTERVAL"
   # An active deployment cannot be deleted: retire it first.
-  status="$(api "$work/answer.json" -X POST -d '{"state":"inactive"}' "${api_root}/deployments/${id}/statuses")"
+  status="$(api "$work/answer.json" "$work/auth-header" -X POST -d '{"state":"inactive"}' "${api_root}/deployments/${id}/statuses")"
+  # GitHub out of reach: every next request would fail the same way.
+  [[ "$status" != 000 ]] || fail "$(message "$work/answer.json")"
   if [[ "$status" != 201 ]]; then
     echo "::warning::Could not retire $label: GitHub answered $status $(message "$work/answer.json")"
     failed=$((failed + 1))
     continue
   fi
-  status="$(api "$work/answer.json" -X DELETE "${api_root}/deployments/${id}")"
+  status="$(api "$work/answer.json" "$work/auth-header" -X DELETE "${api_root}/deployments/${id}")"
+  [[ "$status" != 000 ]] || fail "$(message "$work/answer.json")"
   case "$status" in
     204 | 404)
       echo "Deleted $label"
@@ -146,6 +136,11 @@ verb="Deleted"
 [[ "$DRY_RUN" == false ]] || verb="Would delete"
 summary="$verb $deleted of $total deployment(s); $failed failed, $remaining left for a later run."
 echo "$summary"
+cap=""
+if [[ "$capped" == true ]]; then
+  cap="GitHub lists at least $((PAGES * 100)) deployments, the newest first: older ones were not looked at."
+  echo "$cap"
+fi
 
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
   {
@@ -158,6 +153,7 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     echo "### Deployment cleanup"
     echo
     echo "$summary Kept: the $KEEP most recent of each environment and those younger than $OLDER_THAN_DAYS day(s)."
+    [[ -z "$cap" ]] || printf '\n%s\n' "$cap"
   } >> "$GITHUB_STEP_SUMMARY"
 fi
 

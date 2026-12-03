@@ -10,7 +10,8 @@ commit) pinned next to it. The [`actionlint`](actionlint.md), [`bats`](bats.md),
 [`check-docs-external-links`](check-docs-external-links.md),
 [`config-scan`](config-scan.md), [`image-scan`](image-scan.md), [`kubeconform`](kubeconform.md) (also for Helm and kustomize), [`osv-scan`](osv-scan.md),
 [`secret-scan`](secret-scan.md), [`setup-claude-code`](setup-claude-code.md),
-[`shellcheck`](shellcheck.md) and [`tflint`](tflint.md) actions call it.
+[`shellcheck`](shellcheck.md) and [`tflint`](tflint.md) actions call it, and so does
+the `link-check` job of [`ci-docs.yml`](../workflows/ci-docs.md).
 
 It is internal: it installs the tools of its manifest only, and takes no URL or
 version from the caller. A version chosen by the caller could not be checked against

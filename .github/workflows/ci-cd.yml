@@ -70,10 +70,6 @@ jobs:
       run-bats: true
       bats-tests-dir: tests/
       bats-submodules: false
-      # actionlint >= 1.7.12 ships stale metadata for actions/create-github-app-token@v3
-      # and falsely flags the `client-id` input / a "missing app-id". Ignore those
-      # messages so a future actionlint bump doesn't break CI on release.yml.
-      actionlint-flags: -ignore create-github-app-token
     permissions:
       contents: read
 
@@ -111,9 +107,6 @@ jobs:
 
       - name: actionlint (local action)
         uses: ./.github/actions/actionlint
-        with:
-          # See ci-shell above for why create-github-app-token is ignored.
-          flags: -ignore create-github-app-token
 
       - name: Bats (local action)
         uses: ./.github/actions/bats

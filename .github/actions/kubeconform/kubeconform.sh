@@ -10,7 +10,8 @@
 # resource that version's schema refuses is reported too.
 #
 # Env: PATHS                    directory of manifests; may be empty when something is rendered
-#      EXCLUDE                  regex of file names to skip (-ignore-filename-pattern), may be empty
+#      EXCLUDE                  regex of file names under PATHS to skip (-ignore-filename-pattern),
+#                               may be empty; what is rendered is always validated
 #      INCLUDE_CRDS_CATALOG     true also reads schemas from the Datree CRDs-catalog
 #      IGNORE_MISSING_SCHEMAS   true skips resources whose schema is not found
 #      KUBERNETES_VERSION       version of the schemas (1.33 or 1.33.2); empty is kubeconform's default
@@ -56,11 +57,6 @@ release_name() {
   echo "${name:-chart}"
 }
 
-TARGETS=()
-if [ -n "${PATHS:-}" ]; then
-  TARGETS+=("$PATHS")
-fi
-
 # Render the charts and the kustomizations, one file each.
 RENDERED="${RUNNER_TEMP:-/tmp}/kubeconform-rendered"
 rendered=0
@@ -97,10 +93,36 @@ while IFS= read -r line; do
   kustomize build "$dir" > "$RENDERED/kustomize-$n-$(basename "$dir").yaml" \
     || fail "kustomize build failed for $dir"
 done <<< "${KUSTOMIZATIONS:-}"
-if [ "$rendered" -eq 1 ]; then
-  TARGETS+=("$RENDERED")
+[ -n "${PATHS:-}" ] || [ "$rendered" -eq 1 ] || fail "nothing to validate: no paths, charts or kustomizations"
+
+# Each pass reads the manifests under PATHS with the exclude pattern, then what
+# was rendered in a call of its own, without it: the pattern matches the whole
+# path, so it could skip a rendered file whatever its name.
+FILTER=()
+if [ -n "${EXCLUDE:-}" ]; then
+  FILTER=(-ignore-filename-pattern "$EXCLUDE")
 fi
-[ ${#TARGETS[@]} -gt 0 ] || fail "nothing to validate: no paths, charts or kustomizations"
+# each_target COMMAND...: runs COMMAND on PATHS with the filter, then on what
+# was rendered without it, and returns the last non-zero exit code. With
+# OUTPUT_PREFIX set, call n writes its output to OUTPUT_PREFIX-n.
+each_target() {
+  local code=0 i=0
+  run_on() {
+    i=$((i + 1))
+    if [ -n "${OUTPUT_PREFIX:-}" ]; then
+      "$@" > "$OUTPUT_PREFIX-$i" || code=$?
+    else
+      "$@" || code=$?
+    fi
+  }
+  if [ -n "${PATHS:-}" ]; then
+    run_on "$@" ${FILTER[@]+"${FILTER[@]}"} "$PATHS"
+  fi
+  if [ "$rendered" -eq 1 ]; then
+    run_on "$@" "$RENDERED"
+  fi
+  return "$code"
+}
 
 ARGS=()
 if [ -n "$SCHEMA_VERSION" ]; then
@@ -111,39 +133,36 @@ if [ "${INCLUDE_CRDS_CATALOG:-}" = "true" ]; then
   ARGS+=(-schema-location
     "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json")
 fi
-FILTER=()
-if [ -n "${EXCLUDE:-}" ]; then
-  FILTER=(-ignore-filename-pattern "$EXCLUDE")
-fi
-ARGS+=(${FILTER[@]+"${FILTER[@]}"})
 if [ "${IGNORE_MISSING_SCHEMAS:-}" = "true" ]; then
   ARGS+=(-ignore-missing-schemas)
 fi
 
-kubeconform "${ARGS[@]}" "${TARGETS[@]}"
+each_target kubeconform "${ARGS[@]}" || exit
 
 [ -n "$TARGET_VERSION" ] || exit 0
 
 # The built-in schemas only: a resource they do not know is skipped, and
 # listed as such with -verbose.
-REPORT="${RUNNER_TEMP:-/tmp}/kubeconform-removed-apis.json"
-kubeconform -kubernetes-version "$TARGET_VERSION" -schema-location default \
-  -ignore-missing-schemas -verbose -output json ${FILTER[@]+"${FILTER[@]}"} "${TARGETS[@]}" > "$REPORT" \
-  || status=$?
+REPORT="${RUNNER_TEMP:-/tmp}/kubeconform-removed-apis"
+rm -f "$REPORT"-*
+OUTPUT_PREFIX="$REPORT" each_target kubeconform -kubernetes-version "$TARGET_VERSION" -schema-location default \
+  -ignore-missing-schemas -verbose -output json || status=$?
 
 # kubeconform exits non-zero when a resource does not validate against the
 # target version: the report below names it. Without a report it could write,
 # its output is all there is to show.
-python3 - "$REPORT" "$TARGET_VERSION" "${status:-0}" << 'PY'
+python3 - "$TARGET_VERSION" "${status:-0}" "$REPORT"-* << 'PY'
 import json
 import sys
 
-report, target, status = sys.argv[1:4]
-try:
-    resources = json.load(open(report)).get("resources") or []
-except ValueError:
-    print(open(report).read().strip())
-    sys.exit(f"::error::kubeconform: the removed-API pass failed (exit {status}) without a report")
+target, status, *reports = sys.argv[1:]
+resources = []
+for report in reports:
+    try:
+        resources += json.load(open(report)).get("resources") or []
+    except ValueError:
+        print(open(report).read().strip())
+        sys.exit(f"::error::kubeconform: the removed-API pass failed (exit {status}) without a report")
 # The API groups Kubernetes itself serves: a CRD lives in any other group.
 BUILT_IN = {
     "", "admissionregistration.k8s.io", "apiextensions.k8s.io", "apiregistration.k8s.io",

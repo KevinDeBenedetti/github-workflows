@@ -14,6 +14,8 @@ caches providers between runs.
 jobs:
   ci:
     uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-terraform.yml@v0.57.0 # x-release-please-version
+    permissions:
+      contents: read
     with:
       tf-dir: terraform
       terraform-version: 1.10.0

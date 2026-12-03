@@ -64,10 +64,10 @@ setup() {
   [ "$status" -eq 0 ]
 }
 
-@test "checks the same files whether DOCS_DIR is written docs, ./docs or docs//" {
+@test "checks the same files whether DOCS_DIR is written docs, ./docs, docs//, . or ./" {
   mkdir -p docs/sub
   printf '[x](../../../etc/passwd)\n' > docs/sub/a.md
-  for dir in docs ./docs docs// ./docs/; do
+  for dir in docs ./docs docs// ./docs/ . ./; do
     DOCS_DIR="$dir" run bash "$SCRIPT"
     [ "$status" -eq 1 ]
     [[ "$output" == *"docs/sub/a.md:1"* ]]

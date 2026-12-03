@@ -4,7 +4,7 @@ name: CI/CD
 # Monorepo — apps/*
 #
 # Each app is detected on its own.
-# The package manager (pnpm or bun) is detected from the lockfile of each app.
+# The package manager (pnpm, bun or npm) is detected from the lockfile of each app.
 # Add as many ci-<app> / deploy-<app> blocks as needed.
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -48,7 +48,7 @@ jobs:
     with:
       working-directory: apps/api
 
-  # ── CI apps/web — Next.js or Nuxt (pnpm or bun, detected) ─────────────────
+  # ── CI apps/web — Next.js or Nuxt (pnpm, bun or npm, detected) ─────────
   ci-web:
     needs: detect
     if: needs.detect.outputs.changed-web == 'true'
@@ -60,7 +60,7 @@ jobs:
       # package-manager: bun  # uncomment to force it
       # framework: nuxt       # uncomment for Nuxt (detected otherwise)
 
-  # ── CI apps/client — React or Vue (pnpm or bun, detected) ─────────────────
+  # ── CI apps/client — React or Vue (pnpm, bun or npm, detected) ─────────
   ci-client:
     needs: detect
     if: needs.detect.outputs.changed-client == 'true'

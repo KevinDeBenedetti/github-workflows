@@ -13,6 +13,8 @@ Uses **uv** for dependency management, **ruff** for lint/format, and **ty** for 
 jobs:
   ci:
     uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-python.yml@v0.57.0 # x-release-please-version
+    permissions:
+      contents: read
     with:
       python-version: '3.12'
       working-directory: '.'

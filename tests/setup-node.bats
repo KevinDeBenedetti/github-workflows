@@ -113,3 +113,17 @@ output_of() { sed -n "s/^$1=//p" "$GITHUB_OUTPUT"; }
   [ "$status" -eq 1 ]
   [[ "$output" == *"::error::unsupported framework 'astro'"* ]]
 }
+
+@test "framework: every extension of next.config.* and nuxt.config.* is detected" {
+  for ext in js mjs cjs ts mts; do
+    rm -f apps/web/next.config.* apps/web/nuxt.config.*
+    touch "apps/web/next.config.$ext" && : > "$GITHUB_OUTPUT"
+    DIR=apps/web run bash "$SCRIPT"
+    [ "$(output_of framework)" = next ]
+    rm "apps/web/next.config.$ext"
+    touch "apps/web/nuxt.config.$ext" && : > "$GITHUB_OUTPUT"
+    DIR=apps/web run bash "$SCRIPT"
+    [ "$(output_of framework)" = nuxt ]
+    [ "$(output_of build-output)" = .output ]
+  done
+}

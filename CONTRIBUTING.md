@@ -61,7 +61,11 @@ gh search code "KevinDeBenedetti/github-workflows/.github/workflows/<name>.yml" 
    (`scripts/check-workflow-consistency.py` compares them).
 4. **Tests:** a new or changed script ships with its Bats tests in `tests/`
    (`bats tests/`). A script that calls the GitHub API is tested against the
-   fake curl of `tests/helpers/fake-github.bash`.
+   fake curl of `tests/helpers/fake-github.bash`. The check-bot-commits,
+   cleanup-deployments, cleanup-runs and propagate-release scripts send their
+   requests through the `github-api.sh` of their action folder. No action relies on another action's folder, so the same
+   file sits in each one that needs it: edit one copy and copy it over the others
+   (`scripts/check-workflow-consistency.py` compares them).
 5. Update the matching page in `docs/workflows/` or `docs/actions/`. A new
    workflow or action also needs its page and its row in the tables of
    `README.md` and `docs/getting-started.md`: the same script checks them, and
@@ -74,7 +78,9 @@ gh search code "KevinDeBenedetti/github-workflows/.github/workflows/<name>.yml" 
    entry.
 6. **Downloaded tools** (actionlint, Gitleaks, lychee, …) are pinned in
    `.github/actions/install-tool/tools.json`, the only place a pin lives: the
-   `install-tool` action reads it at run time. After changing a version
+   `install-tool` action reads it at run time. The one exception is
+   `setup-promtool`: promtool and yq are pinned as inputs of
+   `ci-prometheus.yml` and checked against their own releases' checksums. After changing a version
    there, run `scripts/update-tool-checksums.py` to refresh the checksums.
    On a Renovate pull request, `tool-checksums.yml` does it and commits the
    result.

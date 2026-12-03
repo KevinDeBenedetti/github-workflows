@@ -26,7 +26,7 @@ The job needs `pull-requests: write`.
 
 | Input           | Default                  | Description                                                              |
 | --------------- | ------------------------ | ------------------------------------------------------------------------ |
-| `reviewers`     | —                        | Comma-separated GitHub logins                                            |
+| `reviewers`     | *(required)*             | Comma-separated GitHub logins                                            |
 | `prs`           | `''`                     | release-please's `prs` output; empty looks the PR up by `pending-label`  |
 | `pending-label` | `'autorelease: pending'` | release-please's pending label                                           |
 | `base-branch`   | `''`                     | Base branch of the release PR; empty matches any                         |

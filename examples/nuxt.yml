@@ -2,7 +2,7 @@ name: CI/CD
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Standalone — Nuxt at the repository root
-# pnpm or bun, detected from the lockfile
+# pnpm, bun or npm, detected from the lockfile
 # Output directory (.output) detected from nuxt.config.ts
 # ─────────────────────────────────────────────────────────────────────────────
 

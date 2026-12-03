@@ -264,6 +264,21 @@ def check_docker_steps() -> list[str]:
     return errors
 
 
+# Helpers an action sources from its own folder, the same file in each folder
+# that needs it: an action cannot read another action's folder.
+SHARED_HELPERS = ("github-api.sh",)
+
+
+def check_shared_copies() -> list[str]:
+    errors = []
+    for name in SHARED_HELPERS:
+        copies = sorted(ACTIONS.glob(f"*/{name}"))
+        for copy in copies[1:]:
+            if copy.read_bytes() != copies[0].read_bytes():
+                errors.append(f"{copy} differs from {copies[0]}: copy one over the other")
+    return errors
+
+
 def main(argv: list[str]) -> int:
     files = [Path(a) for a in argv] if argv else sorted(WORKFLOWS.glob("*.y*ml"))
     files = [f for f in files if f.parent == WORKFLOWS and f.suffix in (".yml", ".yaml")]
@@ -301,6 +316,7 @@ def main(argv: list[str]) -> int:
         errors += check_docker_steps()
     for path in examples + docs:
         errors += check_action_refs(path, version, extra_files, EXAMPLE_REF)
+    errors += check_shared_copies()
 
     for e in errors:
         print(f"ERROR: {e}")

@@ -83,3 +83,16 @@ TAIL
   } > "$BATS_TEST_TMPDIR/bin/curl"
   chmod +x "$BATS_TEST_TMPDIR/bin/curl"
 }
+
+# unreachable_github: replaces the fake curl with one that cannot connect, as
+# curl does: 000 for -w, its error on stderr, exit 7.
+unreachable_github() {
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  cat > "$BATS_TEST_TMPDIR/bin/curl" <<'SH'
+#!/usr/bin/env bash
+printf '000'
+echo "curl: (7) Failed to connect to api.github.test port 443" >&2
+exit 7
+SH
+  chmod +x "$BATS_TEST_TMPDIR/bin/curl"
+}

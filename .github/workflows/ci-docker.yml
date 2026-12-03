@@ -143,7 +143,7 @@ jobs:
           secrets: ${{ secrets.BUILD_SECRETS }}
           provenance: false
           sbom: false
-          cache-from: type=gha,scope=${{ inputs.context }}-${{ inputs.target }}
+          cache-from: type=gha,scope=${{ inputs.context }}-${{ inputs.target }}-${{ inputs.dockerfile }}-${{ inputs.image-name }}
 
       # Findings go to the job summary. No SARIF upload: a job that declared
       # security-events: write would force every caller to grant it.
@@ -172,5 +172,5 @@ jobs:
           # The scope of cd-docker.yml's cache, so a pull request's build
           # starts from the layers of the last pushed image. A failed export
           # (a token that cannot write the cache) does not fail the build.
-          cache-from: type=gha,scope=${{ inputs.context }}-${{ inputs.target }}
-          cache-to: type=gha,scope=${{ inputs.context }}-${{ inputs.target }},mode=max,ignore-error=true
+          cache-from: type=gha,scope=${{ inputs.context }}-${{ inputs.target }}-${{ inputs.dockerfile }}-${{ inputs.image-name }}
+          cache-to: type=gha,scope=${{ inputs.context }}-${{ inputs.target }}-${{ inputs.dockerfile }}-${{ inputs.image-name }},mode=max,ignore-error=true

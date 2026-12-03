@@ -41,5 +41,7 @@ steps:
 ## Notes
 
 - Needs bash, curl and jq: no GitHub CLI.
+- Reads at most 5,000 deployments, the newest first; the job summary says when
+  the listing stopped there.
 - The script is `cleanup-deployments.sh`; its tests are in
   `tests/cleanup-deployments.bats`.

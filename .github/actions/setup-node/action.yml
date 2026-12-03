@@ -131,10 +131,10 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.pnpm-store.outputs.path }}
-        key: pnpm-${{ runner.os }}-${{ inputs.node-version }}-${{ hashFiles(steps.resolve.outputs.lockfile) }}
+        key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ inputs.node-version }}-${{ hashFiles(steps.resolve.outputs.lockfile) }}
         restore-keys: |
-          pnpm-${{ runner.os }}-${{ inputs.node-version }}-
-          pnpm-${{ runner.os }}-
+          pnpm-${{ runner.os }}-${{ runner.arch }}-${{ inputs.node-version }}-
+          pnpm-${{ runner.os }}-${{ runner.arch }}-
 
     # ── 2b. Setup bun ────────────────────────────────────────────────────────
     - name: Setup Bun
@@ -157,9 +157,9 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.bun/install/cache
-        key: bun-${{ runner.os }}-${{ hashFiles(steps.resolve.outputs.lockfile) }}
+        key: bun-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(steps.resolve.outputs.lockfile) }}
         restore-keys: |
-          bun-${{ runner.os }}-
+          bun-${{ runner.os }}-${{ runner.arch }}-
 
     # ── 2c. Setup npm ────────────────────────────────────────────────────────
     # npm ships with Node.js; setup-node caches ~/.npm keyed on the lockfile.

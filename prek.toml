@@ -71,8 +71,8 @@ id = "check-workflow-consistency"
 name = "Reusable workflows stay consistent"
 language = "python"
 entry = "python scripts/check-workflow-consistency.py"
-additional_dependencies = ["pyyaml"]
-files = "^(\\.github/workflows/.*\\.ya?ml|\\.github/actions/.*/action\\.ya?ml|examples/.*\\.ya?ml|\\.github/release/.*\\.json|README\\.md|docs/.*\\.md)$"
+additional_dependencies = ["pyyaml==6.0.4"]
+files = "^(\\.github/workflows/.*\\.ya?ml|\\.github/actions/.*/(action\\.ya?ml|github-api\\.sh)|examples/.*\\.ya?ml|\\.github/release/.*\\.json|README\\.md|docs/.*\\.md)$"
 pass_filenames = false
 
 [[repos.hooks]]

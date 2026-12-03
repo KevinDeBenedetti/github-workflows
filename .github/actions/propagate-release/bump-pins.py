@@ -53,6 +53,8 @@ def release_key(text: str):
 
 def pin_pattern(source: str) -> re.Pattern:
     return re.compile(
+        # Not the tail of a longer owner name (not-acme/hub for acme/hub).
+        r"(?<![A-Za-z0-9_.-])"
         r"(?P<path>" + re.escape(source) + r"/\.github/(?:workflows|actions)/[A-Za-z0-9._/-]+)"
         r"@(?P<ref>[0-9A-Za-z._/-]+)"
         r"(?P<quote>[\"']?)"

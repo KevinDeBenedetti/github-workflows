@@ -58,48 +58,30 @@ fi
 : "${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is required}"
 [[ "$GITHUB_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] ||
   fail "GITHUB_REPOSITORY must be owner/name, not '$GITHUB_REPOSITORY'"
-# The token travels only over TLS, to the API root the runner names.
-api_url="${GITHUB_API_URL:-https://api.github.com}"
-case "$api_url" in
-  https://[!/]*) ;;
-  *) fail "GITHUB_API_URL must be an https:// URL, not '$api_url'" ;;
-esac
-api_root="${api_url%/}/repos/${GITHUB_REPOSITORY}"
+# shellcheck source=.github/actions/check-bot-commits/github-api.sh
+. "$(dirname "${BASH_SOURCE[0]}")/github-api.sh"
+# Set by `list` (github-api.sh): the status of a refused page.
+list_status=""
+api_root="$(api_root_url GITHUB_API_URL "${GITHUB_API_URL:-https://api.github.com}")/repos/${GITHUB_REPOSITORY}"
 
 work="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/check-bot-commits.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 (umask 077 && printf 'Authorization: Bearer %s\n' "$GITHUB_TOKEN" > "$work/auth-header")
-
-# api RESPONSE [curl args...]: prints the HTTP status; the body, error answers
-# included, lands in RESPONSE.
-api() {
-  local response="$1"
-  shift
-  curl -sS --retry 3 --retry-delay 2 --max-time 60 \
-    -H @"$work/auth-header" \
-    -H 'Accept: application/vnd.github+json' \
-    -H 'X-GitHub-Api-Version: 2022-11-28' \
-    -o "$response" -w '%{http_code}' "$@"
-}
-message() { jq -r '.message? // empty' "$1" 2> /dev/null || true; }
 
 # One commit per line: sha, login, account type, author name, author e-mail,
 # separated by the unit separator (\x1f). A tab would not do: bash folds runs
 # of whitespace separators, so an empty login would shift the fields. The
 # author's fields are free text: control characters, the separator included,
 # become spaces.
-: > "$work/commits.txt"
-page=1
-while ((page <= MAX_PAGES)); do
-  status="$(api "$work/page.json" "${api_root}/pulls/${PR_NUMBER}/commits?per_page=100&page=${page}")" ||
-    fail "could not reach GitHub to list the commits of pull request #${PR_NUMBER}: refusing to pass unchecked"
-  [ "$status" = 200 ] ||
-    fail "GitHub answered $status listing the commits of pull request #${PR_NUMBER}: $(message "$work/page.json") — refusing to pass unchecked (does the job grant pull-requests: read?)"
-  jq -r '.[] | [.sha, (.author.login // ""), (.author.type // ""), (.commit.author.name // ""), (.commit.author.email // "")]
-    | map(gsub("[\u0000-\u001f\u007f]"; " ")) | join("\u001f")' "$work/page.json" >> "$work/commits.txt"
-  (($(jq length "$work/page.json") == 100)) || break
-  page=$((page + 1))
-done
+: > "$work/commits.jsonl"
+list "$work/page.json" "$work/auth-header" "${api_root}/pulls/${PR_NUMBER}/commits" . \
+  '[.sha, (.author.login // ""), (.author.type // ""), (.commit.author.name // ""), (.commit.author.email // "")]' \
+  "$work/commits.jsonl" "$MAX_PAGES" || [ $? -eq 3 ] || {
+  hint=""
+  [[ "$list_status" != 40[34] ]] || hint=" (does the job grant pull-requests: read?)"
+  fail "GitHub answered $list_status listing the commits of pull request #${PR_NUMBER}: $(message "$work/page.json") — refusing to pass unchecked$hint"
+}
+jq -r 'map(gsub("[\u0000-\u001f\u007f]"; " ")) | join("\u001f")' "$work/commits.jsonl" > "$work/commits.txt"
 checked="$(wc -l < "$work/commits.txt" | tr -d ' ')"
 
 if [ -n "$PR_COMMITS" ] && ((10#$PR_COMMITS > checked)); then
