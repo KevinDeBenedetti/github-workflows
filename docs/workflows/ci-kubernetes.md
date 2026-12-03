@@ -14,7 +14,7 @@ CRDs-catalog for CRD-backed resources (cert-manager, Traefik, …).
 ```yaml
 jobs:
   ci:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-kubernetes.yml@v0.57.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-kubernetes.yml@v0.57.1 # x-release-please-version
     permissions:
       contents: read
     with:
@@ -28,7 +28,7 @@ minor checked for removed APIs:
 ```yaml
 jobs:
   ci:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-kubernetes.yml@v0.57.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-kubernetes.yml@v0.57.1 # x-release-please-version
     permissions:
       contents: read
     with:
