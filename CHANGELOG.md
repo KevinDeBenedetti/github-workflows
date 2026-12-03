@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.57.1](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.57.0...v0.57.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* close the audit findings [#228](https://github.com/KevinDeBenedetti/github-workflows/issues/228) to [#232](https://github.com/KevinDeBenedetti/github-workflows/issues/232), [#234](https://github.com/KevinDeBenedetti/github-workflows/issues/234) and [#235](https://github.com/KevinDeBenedetti/github-workflows/issues/235) ([248944c](https://github.com/KevinDeBenedetti/github-workflows/commit/248944cc31202fa08daaed9aa5b964c365804733)), closes [#229](https://github.com/KevinDeBenedetti/github-workflows/issues/229) [#230](https://github.com/KevinDeBenedetti/github-workflows/issues/230) [#231](https://github.com/KevinDeBenedetti/github-workflows/issues/231)
+
 ## [0.57.0](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.56.2...v0.57.0) (2026-11-26)
 
 
