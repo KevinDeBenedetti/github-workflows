@@ -17,6 +17,7 @@
 #   INPUT_PNPM_VERSION  pnpm version to install, empty to read packageManager
 #   INPUT_BUN_VERSION   bun version to install, empty to read packageManager
 #   INPUT_FRAMEWORK     next | nuxt | vite | auto (default auto)
+#   INPUT_TEST_ARGS     arguments of the test script, split on whitespace
 #   GITHUB_OUTPUT       set by the runner; receives:
 #     pm             pnpm | bun | npm
 #     pnpm-version   version for pnpm/action-setup, empty when package.json's
@@ -28,6 +29,8 @@
 #     lockfile       the lockfile the dependency caches are keyed on
 #     run-command    runs a package.json script: "pnpm", "npm run" or "bun run"
 #     audit-command  audits the lockfile at the high level
+#     test-command   runs the test script with INPUT_TEST_ARGS: "pnpm test",
+#                    "npm test --" or "bun run test", then the arguments
 #     framework      next | nuxt | vite
 #     build-output   the framework's build directory, relative to DIR
 set -euo pipefail
@@ -37,6 +40,7 @@ INPUT_PM="${INPUT_PM:-auto}"
 INPUT_PNPM_VERSION="${INPUT_PNPM_VERSION:-}"
 INPUT_BUN_VERSION="${INPUT_BUN_VERSION:-}"
 INPUT_FRAMEWORK="${INPUT_FRAMEWORK:-auto}"
+INPUT_TEST_ARGS="${INPUT_TEST_ARGS:-}"
 
 fail() {
   echo "::error::$*" >&2
@@ -146,6 +150,23 @@ esac
 lockfile="${lockfile#./}"
 audit_command="$pm audit --audit-level=high"
 
+# The test command, its arguments split on any whitespace (a newline would
+# break the output line) and not glob-expanded here, at the repository root:
+# the caller word-splits the command where the tests run. bun test knows only the kebab-case spelling
+# of --passWithNoTests, and fails on 0 test files without it; Jest and Vitest
+# take both.
+test_args=()
+read -ra test_args -d '' <<< "$INPUT_TEST_ARGS" || true
+case "$pm" in
+  pnpm) test_command="pnpm test" ;;
+  npm) test_command="npm test --" ;;
+  bun) test_command="bun run test" ;;
+esac
+for arg in "${test_args[@]}"; do
+  [[ "$pm" == bun && "$arg" == --passWithNoTests ]] && arg=--pass-with-no-tests
+  test_command+=" $arg"
+done
+
 framework="$INPUT_FRAMEWORK"
 if [[ "$framework" == auto ]]; then
   # Any extension: .js, .mjs, .cjs, .ts, .mts…
@@ -179,6 +200,7 @@ if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
     echo "lockfile=$lockfile"
     echo "run-command=$run_command"
     echo "audit-command=$audit_command"
+    echo "test-command=$test_command"
     echo "framework=$framework"
     echo "build-output=$build_output"
   } >> "$GITHUB_OUTPUT"

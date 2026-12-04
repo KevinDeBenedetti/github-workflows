@@ -45,6 +45,13 @@ inputs:
       `framework` and `build-output` outputs.
     required: false
     default: auto
+  test-args:
+    description: >
+      Arguments of the test script, for the `test-command` output: split on
+      whitespace. bun gets `--passWithNoTests` as `--pass-with-no-tests`, the
+      only spelling bun test knows.
+    required: false
+    default: ''
   install:
     description: Run install after setup
     required: false
@@ -74,6 +81,12 @@ outputs:
       manager ("pnpm", "npm run" or "bun run"): word-split it, then add the
       script name.
     value: ${{ steps.resolve.outputs.run-command }}
+  test-command:
+    description: >
+      Command that runs the test script with `test-args`: "pnpm test",
+      "npm test --" or "bun run test", then the arguments. Word-split it
+      (unquoted, a glob in the arguments expands where it runs).
+    value: ${{ steps.resolve.outputs.test-command }}
   audit-command:
     description: Command that audits the lockfile at the high level, e.g. "pnpm audit --audit-level=high"
     value: ${{ steps.resolve.outputs.audit-command }}
@@ -101,6 +114,7 @@ runs:
         INPUT_PNPM_VERSION: ${{ inputs.pnpm-version }}
         INPUT_BUN_VERSION: ${{ inputs.bun-version }}
         INPUT_FRAMEWORK: ${{ inputs.framework }}
+        INPUT_TEST_ARGS: ${{ inputs.test-args }}
         DIR: ${{ inputs.working-directory }}
       run: bash "$GITHUB_ACTION_PATH/resolve.sh"
 

@@ -126,6 +126,7 @@ jobs:
           working-directory: ${{ inputs.working-directory }}
           package-manager: ${{ inputs.package-manager }}
           framework: ${{ inputs.framework }}
+          test-args: ${{ inputs.test-args }}
 
       - name: Lint
         if: inputs.run-lint
@@ -146,27 +147,11 @@ jobs:
       - name: Test
         if: inputs.run-test
         working-directory: ${{ inputs.working-directory }}
-        shell: bash
         env:
-          PM: ${{ steps.setup.outputs.package-manager }}
-          TEST_ARGS: ${{ inputs.test-args }}
-        run: |
-          # TEST_ARGS is intentionally word-split into separate arguments.
-          # shellcheck disable=SC2086
-          case "$PM" in
-            bun)
-              # bun test knows only the kebab-case spelling of the flag, and
-              # fails on 0 test files without it; Jest and Vitest take both.
-              args=()
-              for arg in $TEST_ARGS; do
-                [ "$arg" = --passWithNoTests ] && arg=--pass-with-no-tests
-                args+=("$arg")
-              done
-              bun run test "${args[@]}"
-              ;;
-            npm) npm test -- $TEST_ARGS ;;
-            *)   pnpm test $TEST_ARGS ;;
-          esac
+          TEST_CMD: ${{ steps.setup.outputs.test-command }}
+        # TEST_CMD is "pnpm test", "npm test --" or "bun run test" with
+        # test-args (setup-node): word-split on purpose.
+        run: $TEST_CMD
 
       - name: Deprecated input
         if: inputs.run-link-check

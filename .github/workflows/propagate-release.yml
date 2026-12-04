@@ -42,6 +42,14 @@ on:
         type: boolean
         required: false
         default: false
+      compare-ref:
+        description: >
+          A branch or commit of this repository, dry run only: check the with:
+          and secrets: keys of every call to its workflows against that ref
+          instead of the release, to rehearse a release before it is cut.
+        type: string
+        required: false
+        default: ''
       runner:
         description: Runner labels as JSON — '"ubuntu-26.04"' or '"ubicloud-standard-2"' (Linux with bash, curl, jq and python3)
         type: string
@@ -103,4 +111,5 @@ jobs:
           tag: ${{ inputs.tag }}
           auto-merge: ${{ inputs.auto-merge }}
           dry-run: ${{ inputs.dry-run }}
+          compare-ref: ${{ inputs.compare-ref }}
           token: ${{ steps.app-token.outputs.token }}

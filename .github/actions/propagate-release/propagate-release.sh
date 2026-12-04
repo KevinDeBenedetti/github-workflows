@@ -7,7 +7,10 @@
 # SOURCE's owner; the branch defaults to the repository's default branch):
 #   1. read the .yml and .yaml files under .github/, and the root prek.toml,
 #      on the branch;
-#   2. move the pins; nothing to move: on to the next repository;
+#   2. move the pins, then check the with: and secrets: keys of each call to
+#      one of SOURCE's workflows pinned to TAG against the inputs and secrets
+#      that workflow declares at TAG (rules at the top of stale-keys.py);
+#      nothing to move: on to the next repository;
 #   3. commit the changes through the API, so GitHub signs the commit, on the
 #      branch bump/<source name>, based on the branch's tip. Every release
 #      force-updates that branch: one pull request follows the latest release;
@@ -16,7 +19,10 @@
 #      the branch's rules allow (squash, merge, rebase). Without auto-merge
 #      allowed on the repository, or when the pull request could merge at
 #      once (no required check), it stays open for a person, with a notice:
-#      nothing merges before CI has run.
+#      nothing merges before CI has run. A key the release no longer
+#      declares, or a workflow it no longer has, makes the run of the pull
+#      request fail at startup, with no check to show it: the pull request
+#      names them, and auto-merge stays off (turned off when already on).
 # An archived repository is skipped. A repository that fails is reported, the
 # next one still runs, and the run fails at the end.
 #
@@ -28,6 +34,10 @@
 #      TAG           release to move to, vX.Y.Z; empty: SOURCE's latest release
 #      AUTO_MERGE    true: turn on auto-merge (default true)
 #      DRY_RUN       true: print what would move, write nothing (default false)
+#      COMPARE_REF   a branch or commit of SOURCE: check the keys of every
+#                    call against its workflows instead of TAG's, moved or
+#                    not, to rehearse a release before it is cut (needs
+#                    DRY_RUN=true)
 #      GITHUB_TOKEN  contents, pull-requests and workflows write on the
 #                    consumers: a GitHub App installation token (required)
 #      SOURCE_TOKEN  reads SOURCE's releases (default: GITHUB_TOKEN)
@@ -38,6 +48,7 @@ set -euo pipefail
 AUTO_MERGE="${AUTO_MERGE:-true}"
 DRY_RUN="${DRY_RUN:-false}"
 TAG="${TAG:-}"
+COMPARE_REF="${COMPARE_REF:-}"
 SOURCE="${SOURCE:-${GITHUB_REPOSITORY:-}}"
 release_re='^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
 
@@ -57,6 +68,11 @@ done
 SOURCE_TOKEN="${SOURCE_TOKEN:-$GITHUB_TOKEN}"
 [[ "$SOURCE" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || fail "SOURCE must be owner/name, not '$SOURCE'"
 [[ -z "$TAG" || "$TAG" =~ $release_re ]] || fail "TAG must be a release vX.Y.Z, not '$TAG'"
+if [[ -n "$COMPARE_REF" ]]; then
+  [[ "$DRY_RUN" == true ]] || fail "COMPARE_REF needs DRY_RUN=true: it rehearses a release, it opens no pull request"
+  [[ "$COMPARE_REF" =~ ^[A-Za-z0-9._/-]+$ && "$COMPARE_REF" != *..* ]] ||
+    fail "COMPARE_REF must be a branch or commit of $SOURCE, not '$COMPARE_REF'"
+fi
 # shellcheck source=.github/actions/propagate-release/github-api.sh
 . "$(dirname "${BASH_SOURCE[0]}")/github-api.sh"
 # The tokens travel only over TLS, to the API roots the runner names.
@@ -107,6 +123,19 @@ echo "Moving the pins of ${SOURCE} to ${TAG} (${sha:0:7})."
 if [[ "$DRY_RUN" == true ]]; then
   echo "Dry run: nothing is written."
 fi
+# The workflows the keys are checked against: TAG's, or COMPARE_REF's.
+callee_ref="$sha"
+callee_label="$TAG"
+if [[ -n "$COMPARE_REF" ]]; then
+  status="$(api "$work/compare.json" "$work/source-auth-header" "$source_root/commits/$COMPARE_REF")"
+  [[ "$status" == 200 ]] || fail "GitHub answered $status reading $COMPARE_REF of $SOURCE: $(message "$work/compare.json")"
+  callee_ref="$(jq -r '.sha // empty' "$work/compare.json")"
+  [[ "$callee_ref" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]] || fail "unexpected commit for $COMPARE_REF: '$callee_ref'"
+  callee_label="$COMPARE_REF"
+  echo "Checking the keys of every call against ${COMPARE_REF} (${callee_ref:0:7})."
+fi
+mkdir -p "$work/callees/.github/workflows" "$work/callees-gone"
+: > "$work/stale.tsv"
 
 : > "$work/results.tsv"
 # result OUTCOME [URL]: one line of the summary for the current repository.
@@ -121,9 +150,34 @@ problem() {
   return 1
 }
 
+# callee WORKFLOW: SOURCE's .github/workflows/<file> at callee_ref, into
+# $work/callees once; a 404 leaves it out: the workflow is gone.
+callee() {
+  local workflow="$1" status
+  [[ "$workflow" =~ ^\.github/workflows/[A-Za-z0-9._-]+$ ]] || problem "unexpected workflow '$workflow'" || return
+  [[ ! -e "$work/callees/$workflow" && ! -e "$work/callees-gone/${workflow##*/}" ]] || return 0
+  status="$(accept=application/vnd.github.raw api "$work/callee.tmp" "$work/source-auth-header" \
+    "$source_root/contents/$workflow?ref=$callee_ref")"
+  case "$status" in
+    200) mv "$work/callee.tmp" "$work/callees/$workflow" ;;
+    404) touch "$work/callees-gone/${workflow##*/}" ;;
+    *) problem "GitHub answered $status reading $workflow of $SOURCE at $callee_label: $(message "$work/callee.tmp")" || return ;;
+  esac
+}
+
+# key_cell KIND KEY: the key column of a finding.
+key_cell() {
+  if [[ "$1" == workflow ]]; then
+    printf 'the workflow itself'
+  else
+    printf "%s \`%s\`" "$1" "$2"
+  fi
+}
+
 # propagate NAME BASE: the pull request of one repository.
 propagate() {
   local name="$1" base="$2" status root dir path mode blob base_sha base_tree new_tree commit existing number url node method reason
+  local line workflow kind key stale=""
   repo="${owner}/${name}"
   root="${api_url}/repos/${repo}"
   dir="$work/repos/$name"
@@ -165,24 +219,46 @@ propagate() {
     printf '%s\n' "$dir/files/$path" >> "$dir/paths"
   done < "$dir/files.tsv"
   : > "$dir/moves.tsv"
+  : > "$dir/stale.tsv"
   if [[ -s "$dir/paths" ]]; then
-    local -a paths
+    local -a paths pin_filter=(--version "$TAG")
     mapfile -t paths < "$dir/paths"
     python3 "$here/bump-pins.py" "$SOURCE" "$TAG" "$sha" "${paths[@]}" > "$dir/moves.raw"
     while IFS=$'\t' read -r path ref old new; do
       printf '%s\t%s\t%s\t%s\n' "${path#"$dir/files/"}" "$ref" "$old" "$new"
     done < "$dir/moves.raw" > "$dir/moves.tsv"
-  fi
-  if [[ ! -s "$dir/moves.tsv" ]]; then
-    result "nothing to move"
-    return 0
+    # The calls pinned to TAG once moved; with COMPARE_REF, every call.
+    [[ -z "$COMPARE_REF" ]] || pin_filter=()
+    python3 "$here/stale-keys.py" --needs "${pin_filter[@]}" "$SOURCE" "$work/callees" "${paths[@]}" > "$dir/needs"
+    while IFS= read -r workflow; do
+      callee "$workflow" || return
+    done < "$dir/needs"
+    python3 "$here/stale-keys.py" "${pin_filter[@]}" "$SOURCE" "$work/callees" "${paths[@]}" > "$dir/stale.raw"
+    while IFS=$'\t' read -r path line workflow kind key; do
+      printf '%s\t%s\t%s\t%s\t%s\n' "${path#"$dir/files/"}" "$line" "$workflow" "$kind" "$key"
+    done < "$dir/stale.raw" > "$dir/stale.tsv"
   fi
   while IFS=$'\t' read -r path ref old new; do
     echo "  ${path}: ${ref} ${old} -> ${new}"
   done < "$dir/moves.tsv"
+  if [[ -s "$dir/stale.tsv" ]]; then
+    stale="$(wc -l < "$dir/stale.tsv" | tr -d ' ') key(s) ${callee_label} no longer declares"
+    while IFS=$'\t' read -r path line workflow kind key; do
+      if [[ "$kind" == workflow ]]; then
+        echo "  ${path}:${line}: ${workflow} is not in ${callee_label}"
+      else
+        echo "  ${path}:${line}: ${workflow} no longer declares ${kind} ${key}"
+      fi
+      printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$repo" "$path" "$line" "$workflow" "$kind" "$key" >> "$work/stale.tsv"
+    done < "$dir/stale.tsv"
+  fi
+  if [[ ! -s "$dir/moves.tsv" ]]; then
+    result "nothing to move${stale:+; $stale}"
+    return 0
+  fi
   cut -f1 "$dir/moves.tsv" | awk '!seen[$0]++' > "$dir/changed"
   if [[ "$DRY_RUN" == true ]]; then
-    result "would move $(wc -l < "$dir/moves.tsv" | tr -d ' ') pin(s) in $(wc -l < "$dir/changed" | tr -d ' ') file(s)"
+    result "would move $(wc -l < "$dir/moves.tsv" | tr -d ' ') pin(s) in $(wc -l < "$dir/changed" | tr -d ' ') file(s)${stale:+; $stale}"
     return 0
   fi
 
@@ -247,6 +323,16 @@ propagate() {
     while IFS=$'\t' read -r path ref old new; do
       printf "| \`%s\` | \`%s\` | %s | %s |\n" "$path" "$ref" "$old" "$new"
     done < "$dir/moves.tsv"
+    if [[ -n "$stale" ]]; then
+      printf '\n## Keys %s no longer declares\n\n' "$TAG"
+      printf 'A workflow run that passes one of these fails at startup, before any job runs, and reports no check: '
+      printf 'remove or replace them on %s, then run the propagation again (a commit on this branch is overwritten). ' "$base"
+      printf 'Auto-merge stays off.\n\n'
+      printf '| File | Line | Workflow | Key |\n| ---- | ---- | -------- | --- |\n'
+      while IFS=$'\t' read -r path line workflow kind key; do
+        printf "| \`%s\` | %s | \`%s\` | %s |\n" "$path" "$line" "$workflow" "$(key_cell "$kind" "$key")"
+      done < "$dir/stale.tsv"
+    fi
     printf '\nOpened by the release of %s. The next release updates this pull request: a commit pushed to its branch is overwritten then.\n' "$SOURCE"
   } > "$dir/body.md"
   status="$(api "$dir/pulls.json" "$work/auth-header" "$root/pulls?state=open&head=${owner}:${branch}&base=${base}")"
@@ -265,6 +351,20 @@ propagate() {
   url="$(jq -r '.html_url' "$dir/pull.json")"
   node="$(jq -r '.node_id' "$dir/pull.json")"
 
+  if [[ -n "$stale" ]]; then
+    echo "::warning::${repo}: ${stale}: auto-merge left off, see the pull request"
+    if jq -e '.auto_merge != null' "$dir/pull.json" > /dev/null; then
+      jq -n --arg id "$node" '{
+        query: "mutation($id: ID!) { disablePullRequestAutoMerge(input: {pullRequestId: $id}) { clientMutationId } }",
+        variables: {id: $id}}' > "$dir/automerge-request.json"
+      status="$(post "$dir/automerge.json" "$graphql_url" "$dir/automerge-request.json")"
+      if [[ "$status" != 200 ]] || ! jq -e '(.errors // []) | length == 0' "$dir/automerge.json" > /dev/null; then
+        echo "::warning::${repo}: auto-merge, on from an earlier release, not turned off ($(message "$dir/automerge.json")): turn it off by hand"
+      fi
+    fi
+    result "pull request, to merge by hand: ${stale}" "$url"
+    return 0
+  fi
   if [[ "$AUTO_MERGE" != true ]]; then
     result "pull request" "$url"
     return 0
@@ -346,6 +446,14 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     while IFS=$'\t' read -r repository outcome url; do
       printf "| \`%s\` | %s%s |\n" "$repository" "$outcome" "${url:+ — $url}"
     done < "$work/results.tsv"
+    if [[ -s "$work/stale.tsv" ]]; then
+      printf '\n### Keys %s no longer declares\n\n' "$callee_label"
+      printf 'A call that passes one fails at startup once it moves there.\n\n'
+      printf '| Repository | File | Line | Workflow | Key |\n| ---------- | ---- | ---- | -------- | --- |\n'
+      while IFS=$'\t' read -r repository path line workflow kind key; do
+        printf "| \`%s\` | \`%s\` | %s | \`%s\` | %s |\n" "$repository" "$path" "$line" "$workflow" "$(key_cell "$kind" "$key")"
+      done < "$work/stale.tsv"
+    fi
   } >> "$GITHUB_STEP_SUMMARY"
 fi
 if ((failed > 0)); then

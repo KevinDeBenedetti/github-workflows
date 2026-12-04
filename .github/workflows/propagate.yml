@@ -15,6 +15,13 @@ on:
         description: Log what would move, write nothing
         type: boolean
         default: true
+      compare-ref:
+        description: >
+          Rehearse a release before it is cut, dry run only: a branch or
+          commit of this repository whose workflows every call's with: and
+          secrets: keys are checked against. Empty checks against the tag.
+        type: string
+        default: ''
 
 # Deny-all default: each job grants only the permissions it needs.
 permissions: {}
@@ -30,5 +37,6 @@ jobs:
       repositories: ${{ vars.PROPAGATE_REPOSITORIES }}
       app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
       dry-run: ${{ inputs.dry-run }}
+      compare-ref: ${{ inputs.compare-ref }}
     secrets:
       APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
