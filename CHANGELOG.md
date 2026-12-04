@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.57.2](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.57.1...v0.57.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **ci:** key the check workflows' concurrency on the commit for a push ([0200d26](https://github.com/KevinDeBenedetti/github-workflows/commit/0200d26c6c96a7049bb07e3ee452d089ff6fc8f6))
+
 ## [0.57.1](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.57.0...v0.57.1) (2026-12-03)
 
 
