@@ -12,7 +12,7 @@ Auto-detects **pnpm**, **bun** or **npm** from the lockfile.
 ```yaml
 jobs:
   ci:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-node.yml@v0.57.1 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-node.yml@v0.57.2 # x-release-please-version
     permissions:
       contents: read
     with:

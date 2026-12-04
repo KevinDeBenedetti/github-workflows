@@ -12,7 +12,7 @@ Each stage is independently toggleable.
 ```yaml
 jobs:
   ci:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-shell.yml@v0.57.1 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-shell.yml@v0.57.2 # x-release-please-version
     permissions:
       contents: read
     with:
