@@ -62,8 +62,11 @@ permissions: {}
 # The group carries the path input(s) so that one caller invoking this workflow
 # several times in the same run (e.g. one call per directory) gets one group per
 # call — with a shared group, cancel-in-progress makes the calls cancel each other.
+# A pull request groups on its number, so its next push cancels its older run;
+# a push groups on its commit. Keyed on the branch, a push to main cancelled
+# the jobs still running in the run of the push before it, failing that run.
 concurrency:
-  group: ci-prometheus-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.check-script }}
+  group: ci-prometheus-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}-${{ inputs.check-script }}
   cancel-in-progress: true
 
 jobs:
