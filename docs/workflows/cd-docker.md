@@ -11,7 +11,7 @@ Builds a Docker image with **Docker Buildx** and pushes it to **GitHub Container
 ```yaml
 jobs:
   docker:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/cd-docker.yml@v0.57.2 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/cd-docker.yml@v0.58.0 # x-release-please-version
     permissions:           # see Caller permissions below
       contents: read
       packages: write
@@ -28,7 +28,7 @@ One platform, on an Ubicloud runner, with the layer cache in GHCR and no deploym
 ```yaml
 jobs:
   docker:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/cd-docker.yml@v0.57.2 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/cd-docker.yml@v0.58.0 # x-release-please-version
     permissions:           # see Caller permissions below
       contents: read
       packages: write
@@ -123,7 +123,7 @@ call as follows:
 ```yaml
 jobs:
   build:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/cd-docker.yml@v0.57.2 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/cd-docker.yml@v0.58.0 # x-release-please-version
     permissions:
       contents: read
       packages: write

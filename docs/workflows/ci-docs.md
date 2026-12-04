@@ -13,7 +13,7 @@ Markdown**. Each check is a job with its own switch.
 ```yaml
 jobs:
   docs:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-docs.yml@v0.57.2 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-docs.yml@v0.58.0 # x-release-please-version
     permissions:
       contents: read
     with:
