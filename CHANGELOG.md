@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.58.0](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.57.2...v0.58.0) (2026-12-04)
+
+
+### Features
+
+* name the keys a release no longer declares in the propagation pull request ([2e93551](https://github.com/KevinDeBenedetti/github-workflows/commit/2e93551b520d6125eaed8bf43dddcaa334d133f5)), closes [#233](https://github.com/KevinDeBenedetti/github-workflows/issues/233) [#243](https://github.com/KevinDeBenedetti/github-workflows/issues/243) [#244](https://github.com/KevinDeBenedetti/github-workflows/issues/244)
+
 ## [0.57.2](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.57.1...v0.57.2) (2026-12-04)
 
 

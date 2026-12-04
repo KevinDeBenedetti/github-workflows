@@ -12,7 +12,7 @@ Each job is independently toggleable.
 ```yaml
 jobs:
   security:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/security.yml@v0.57.2 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/security.yml@v0.58.0 # x-release-please-version
     permissions:
       security-events: write  # upload the Gitleaks and CodeQL results to code scanning
       actions: read           # code scanning reads the workflow run metadata
