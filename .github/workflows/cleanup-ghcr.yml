@@ -104,6 +104,9 @@ jobs:
     permissions:
       packages: write   # delete package versions (Admin role of the publishing repository)
     steps:
+      # Inline on purpose, untested by Bats: no action of this repository
+      # runs in this job, and a composite action with a single caller, for
+      # this validation alone, is what CONTRIBUTING.md's entry rule keeps out.
       - name: Resolve packages
         id: resolve
         env:

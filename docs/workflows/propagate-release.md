@@ -74,8 +74,8 @@ jobs:
      `"matchPackageNames": ["KevinDeBenedetti/github-workflows"], "enabled": false`.
 4. Check the setup with a dry run: here, **Actions → Propagate release (manual) → Run
    workflow**; elsewhere, a call with `dry-run: true`. The log lists, for each
-   repository, the pins that would move, and fails on any repository the App cannot
-   reach.
+   repository, the pins that would move and the keys the release no longer declares
+   (see below), and fails on any repository the App cannot reach.
 
 ## What moves
 
@@ -107,20 +107,30 @@ workflows and the hooks on one release.
   rules of the target branch allow: squash, merge, rebase. When the repository does not
   allow auto-merge, or its branch requires no status check, the job says so in a
   notice and the pull request waits for a person; any other refusal is a warning.
+- A call whose `with:` or `secrets:` passes a key the release no longer declares, or
+  that names a workflow the release no longer has, fails at startup: GitHub rejects the
+  workflow file, no job runs and no check is reported, so the pull request would wait
+  without a word. The job compares the keys of each call pinned to the release with the
+  `workflow_call` inputs and secrets of the called workflow at the release (key names
+  only: `secrets: inherit` passes none). Each finding, with its file and line, goes in
+  the pull request body under its own heading, in the log and in the job summary; that
+  pull request keeps auto-merge off, and an auto-merge left on by an earlier release is
+  turned off.
 - An archived repository is skipped. A repository that fails, for instance one the App
   is not installed on, is reported; the others still get their pull request, and the
   job fails at the end.
 
 ## Inputs
 
-| Input           | Type    | Default             | Description                                                             |
-| --------------- | ------- | ------------------- | ----------------------------------------------------------------------- |
-| `repositories`  | string  | required            | Consumer repositories, one per line or comma-separated: `name[:branch]` |
-| `tag`           | string  | `''`                | Release to move to; empty means the latest release                      |
-| `app-client-id` | string  | required            | Client ID of the GitHub App                                             |
-| `auto-merge`    | boolean | `true`              | Turn on auto-merge on each pull request                                 |
-| `dry-run`       | boolean | `false`             | Log what would move, write nothing                                      |
-| `runner`        | string  | `'"ubuntu-26.04"'`  | Runner labels as JSON; Linux with bash, curl, jq and python3            |
+| Input           | Type    | Default            | Description                                                                                                                                     |
+| --------------- | ------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `repositories`  | string  | required           | Consumer repositories, one per line or comma-separated: `name[:branch]`                                                                         |
+| `tag`           | string  | `''`               | Release to move to; empty means the latest release                                                                                              |
+| `app-client-id` | string  | required           | Client ID of the GitHub App                                                                                                                     |
+| `auto-merge`    | boolean | `true`             | Turn on auto-merge on each pull request                                                                                                         |
+| `dry-run`       | boolean | `false`            | Log what would move, write nothing                                                                                                              |
+| `compare-ref`   | string  | `''`               | Dry run only: a branch or commit of this repository; every call's keys are checked against its workflows instead of the release's, moved or not |
+| `runner`        | string  | `'"ubuntu-26.04"'` | Runner labels as JSON; Linux with bash, curl, jq and python3                                                                                    |
 
 ## Secrets
 
@@ -135,6 +145,15 @@ workflows and the hooks on one release.
   created for the listed repositories only, with `contents`, `pull-requests` and
   `workflows` write (read only, without `workflows`, in a dry run), and expires with
   the job.
+
+## Rehearse a breaking release
+
+Before a release removes an input, run the dry run against the branch that removes it:
+here, **Actions → Propagate release (manual)** with `compare-ref` set to that branch;
+elsewhere, `dry-run: true` and `compare-ref`. Every call to this repository's workflows
+in each consumer, whatever its pin, is checked against the workflows of that branch,
+and the job summary lists, per repository, each key still to move before the release
+can ship.
 
 ## Notes
 

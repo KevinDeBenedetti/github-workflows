@@ -5,6 +5,7 @@
 ACTION="$BATS_TEST_DIRNAME/../.github/actions/propagate-release"
 SCRIPT="$ACTION/propagate-release.sh"
 BUMP="$ACTION/bump-pins.py"
+STALE="$ACTION/stale-keys.py"
 
 load helpers/fake-github
 SHA=1111111111111111111111111111111111111111
@@ -20,7 +21,7 @@ setup() {
   export SOURCE=o/src TAG=v1.1.0 GITHUB_TOKEN=app-token SOURCE_TOKEN=source-token
   export GITHUB_API_URL=https://api.github.test GITHUB_GRAPHQL_URL=https://api.github.test/graphql
   export GITHUB_SERVER_URL=https://github.test
-  unset GITHUB_STEP_SUMMARY GITHUB_REPOSITORY REPOSITORIES AUTO_MERGE DRY_RUN
+  unset GITHUB_STEP_SUMMARY GITHUB_REPOSITORY REPOSITORIES AUTO_MERGE DRY_RUN COMPARE_REF
   stub_curl
 }
 
@@ -86,9 +87,17 @@ writes() {
 #   pulls-<name>.json     the open pull requests (default: none)
 #   automerge-on-<name>   present: the pull request already has auto-merge
 #   graphql-error         the error that turning auto-merge on answers
+#   callee-<file>         the release's .github/workflows/<file> (default: a
+#                         reusable workflow declaring nothing)
+#   callee-<file>.status  the status reading it answers instead (404: gone)
 stub_curl() {
   fake_github https://api.github.test "$(cat <<'EOF'
 case "$method $path" in
+  "GET /repos/o/src/contents/.github/workflows/"*)
+    f="${path%%\?*}"; f="${f##*/}"
+    if [ -f "$STUB_DIR/callee-$f" ]; then reply 200 "$(cat "$STUB_DIR/callee-$f")"
+    elif [ -f "$STUB_DIR/callee-$f.status" ]; then reply "$(cat "$STUB_DIR/callee-$f.status")" '{"message":"Not Found"}'
+    else reply 200 "$(printf 'on:\n  workflow_call:')"; fi ;;
   "GET /repos/o/src/releases/latest") reply 200 '{"tag_name":"v1.1.0"}' ;;
   "GET /repos/o/src/commits/"*) reply 200 '{"sha":"1111111111111111111111111111111111111111"}' ;;
   "GET /repos/o/"*/git/ref/heads/*)
@@ -213,6 +222,108 @@ EOF
   [ "$status" -eq 2 ]
   run python3 "$BUMP" o/src v1.1.0 abc w.yml
   [ "$status" -eq 2 ]
+}
+
+# ── The keys a release no longer declares (stale-keys.py) ────────────────────
+
+# callee NAME CONTENT: the workflow NAME of the release, under callees/.
+callee() {
+  mkdir -p callees/.github/workflows
+  printf '%s\n' "$2" > "callees/.github/workflows/$1"
+}
+
+# stale FILE...: runs stale-keys.py for o/src v1.1.0 against callees/.
+stale() {
+  run python3 "$STALE" --version v1.1.0 o/src callees "$@"
+}
+
+CI_CALLEE='name: CI
+"on":
+  workflow_call:
+    inputs:
+      node-version:
+        description: >
+          node-version: a line that looks like a key
+        type: string
+      "run-test":
+        type: boolean
+      args:
+        type: string
+    secrets:
+      NPM_TOKEN:
+        required: false
+    outputs:
+      result:
+        value: x'
+
+@test "a with: or secrets: key the release no longer declares is listed, with its file and line" {
+  callee ci.yml "$CI_CALLEE"
+  cat > w.yml <<EOF
+jobs:
+  ci:
+    # with: comes first, secrets: after uses:.
+    with:
+      node-version: 24
+      run-lint: \${{ matrix.lint }}
+      'run-test': true
+      args: |
+        run-build: not a key
+    uses: o/src/.github/workflows/ci.yml@$SHA # v1.1.0
+    secrets:
+      NPM_TOKEN: \${{ secrets.NPM_TOKEN }}
+      APP_PRIVATE_KEY: \${{ secrets.KEY }}
+  other:
+    with:
+      ignored: true
+    uses: actions/x/.github/workflows/y.yml@v1
+EOF
+  stale w.yml
+  [ "$status" -eq 0 ]
+  [ "$output" = "$(printf 'w.yml\t10\t.github/workflows/ci.yml\tinput\trun-lint\nw.yml\t10\t.github/workflows/ci.yml\tsecret\tAPP_PRIVATE_KEY')" ]
+}
+
+@test "a workflow the release no longer has is listed once; secrets: inherit and a call with no with: are fine" {
+  callee ci.yml "$CI_CALLEE"
+  cat > w.yml <<EOF
+jobs:
+  gone:
+    uses: o/src/.github/workflows/gone.yml@v1.1.0
+    with: { a: 1, b: 2 }
+  inherit:
+    uses: "o/src/.github/workflows/ci.yml@v1.1.0"
+    secrets: inherit
+  bare:
+    uses: o/src/.github/workflows/ci.yml@v1.1.0
+  flow:
+    uses: o/src/.github/workflows/ci.yml@v1.1.0
+    with: {node-version: 24, extra: x}
+EOF
+  stale w.yml
+  [ "$status" -eq 0 ]
+  [ "$output" = "$(printf 'w.yml\t3\t.github/workflows/gone.yml\tworkflow\t\nw.yml\t11\t.github/workflows/ci.yml\tinput\textra')" ]
+}
+
+@test "with --version, only the references pinned to that release are checked; --needs lists the workflows to read" {
+  callee ci.yml "$CI_CALLEE"
+  printf '%s\n' 'jobs:' '  old:' "    uses: o/src/.github/workflows/ci.yml@$OLD # v1.0.0" '    with:' '      gone: 1' \
+    '  new:' '    uses: o/src/.github/workflows/ci.yml@v1.1.0' '    with:' '      gone: 1' \
+    '  step:' '    steps:' '      - uses: o/src/.github/actions/setup@v1.1.0' '        with:' '          gone: 1' > w.yml
+  stale w.yml
+  [ "$output" = "$(printf 'w.yml\t7\t.github/workflows/ci.yml\tinput\tgone')" ]
+  # Without --version, every reference is checked (a rehearsal against a branch).
+  run python3 "$STALE" o/src callees w.yml
+  [ "$(printf '%s\n' "$output" | cut -f2 | paste -sd, -)" = "3,7" ]
+  run python3 "$STALE" --needs --version v1.1.0 o/src callees w.yml
+  [ "$output" = .github/workflows/ci.yml ]
+}
+
+@test "a callee that is not reusable declares nothing" {
+  callee ci.yml "$(printf 'on:\n  push:\njobs: {}')"
+  callee bare.yml "$(printf 'on: workflow_call\njobs: {}')"
+  printf '%s\n' 'jobs:' '  a:' '    uses: o/src/.github/workflows/ci.yml@v1.1.0' '    with:' '      x: 1' \
+    '  b:' '    uses: o/src/.github/workflows/bare.yml@v1.1.0' > w.yml
+  stale w.yml
+  [ "$output" = "$(printf 'w.yml\t3\t.github/workflows/ci.yml\tinput\tx')" ]
 }
 
 # ── The pull requests (propagate-release.sh) ─────────────────────────────────
@@ -376,6 +487,76 @@ EOF
   sent 'POST /graphql' | jq -e '.variables.method == "REBASE"'
 }
 
+@test "a key the release no longer declares is named in the pull request, which waits for a person" {
+  file app .github/workflows/ci.yml "$(printf '%s\n' 'jobs:' '  ci:' "    uses: o/src/.github/workflows/ci.yml@$OLD # v1.0.0" '    with:' '      kept: 1' '      gone: 2')"
+  consumer app
+  printf 'on:\n  workflow_call:\n    inputs:\n      kept:\n        type: string\n' > "$STUB_DIR/callee-ci.yml"
+  export GITHUB_STEP_SUMMARY="$BATS_TEST_TMPDIR/summary.md"
+  REPOSITORIES=app run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  # The workflow is read at the release's commit, with the source's token.
+  grep -qx "GET /repos/o/src/contents/.github/workflows/ci.yml?ref=$SHA" "$STUB_DIR/curl.log"
+  sent 'POST /repos/o/app/pulls' | jq -e '.body | contains("| `.github/workflows/ci.yml` | 3 | `.github/workflows/ci.yml` | input `gone` |")'
+  refute grep -q 'POST /graphql' "$STUB_DIR/curl.log"
+  [[ "$output" == *"::warning::o/app: 1 key(s) v1.1.0 no longer declares: auto-merge left off"* ]]
+  [[ "$output" == *"o/app: pull request, to merge by hand: 1 key(s) v1.1.0 no longer declares"* ]]
+  grep -qF '| `o/app` | `.github/workflows/ci.yml` | 3 | `.github/workflows/ci.yml` | input `gone` |' "$GITHUB_STEP_SUMMARY"
+}
+
+@test "a workflow the release removed is named; auto-merge already on is turned off" {
+  file app .github/workflows/ci.yml "$(printf '%s\n' 'jobs:' '  ci:' "    uses: o/src/.github/workflows/ci.yml@$OLD # v1.0.0")"
+  consumer app
+  echo 404 > "$STUB_DIR/callee-ci.yml.status"
+  echo '[{"number":7}]' > "$STUB_DIR/pulls-app.json"
+  touch "$STUB_DIR/automerge-on-app"
+  REPOSITORIES=app run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  sent 'PATCH /repos/o/app/pulls/7' | jq -e '.body | contains("| `.github/workflows/ci.yml` | 3 | `.github/workflows/ci.yml` | the workflow itself |")'
+  sent 'POST /graphql' | jq -e '(.query | contains("disablePullRequestAutoMerge")) and .variables == {id: "PR_app"}'
+}
+
+@test "reading a workflow of the release fails otherwise than with a 404: the repository fails" {
+  file app .github/workflows/ci.yml "    uses: o/src/.github/workflows/ci.yml@$OLD # v1.0.0"
+  consumer app
+  echo 403 > "$STUB_DIR/callee-ci.yml.status"
+  REPOSITORIES=app run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"::error::o/app: GitHub answered 403 reading .github/workflows/ci.yml of o/src"* ]]
+  [ -z "$(writes)" ]
+}
+
+@test "a dry run lists the keys too; compare-ref checks every call against a branch, moved or not" {
+  file app .github/workflows/ci.yml "$(printf '%s\n' 'jobs:' '  a:' "    uses: o/src/.github/workflows/ci.yml@$OLD # v1.0.0" '    with:' '      gone: 1' \
+    '  b:' '    uses: o/src/.github/workflows/ci.yml@v1.1.0' '    with:' '      gone: 1')"
+  consumer app
+  DRY_RUN=true REPOSITORIES=app run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *".github/workflows/ci.yml:3: .github/workflows/ci.yml no longer declares input gone"* ]]
+  # Against the release: the calls pinned to it once moved, both here.
+  [[ "$output" == *"o/app: would move 1 pin(s) in 1 file(s); 2 key(s) v1.1.0 no longer declares"* ]]
+  # Against a branch: every call, whatever its pin.
+  file app .github/workflows/ci.yml "$(printf '%s\n' 'jobs:' '  a:' "    uses: o/src/.github/workflows/ci.yml@$OLD # v0.9.0" '    with:' '      gone: 1' \
+    '  b:' '    uses: o/src/.github/workflows/ci.yml@v1.1.0' '    with:' '      gone: 1')"
+  consumer app
+  export GITHUB_STEP_SUMMARY="$BATS_TEST_TMPDIR/summary.md"
+  DRY_RUN=true COMPARE_REF=feat/remove REPOSITORIES=app run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  grep -qx "GET /repos/o/src/commits/feat/remove" "$STUB_DIR/curl.log"
+  [[ "$output" == *"o/app: would move 1 pin(s) in 1 file(s); 2 key(s) feat/remove no longer declares"* ]]
+  grep -qF '### Keys feat/remove no longer declares' "$GITHUB_STEP_SUMMARY"
+  # Nothing to move: the keys are listed all the same.
+  file app .github/workflows/ci.yml "$(printf '%s\n' 'jobs:' '  b:' '    uses: o/src/.github/workflows/ci.yml@v1.1.0' '    with:' '      gone: 1')"
+  consumer app
+  DRY_RUN=true COMPARE_REF=feat/remove REPOSITORIES=app run bash "$SCRIPT"
+  [[ "$output" == *"o/app: nothing to move; 1 key(s) feat/remove no longer declares"* ]]
+  # A comparison is a rehearsal: never with writes.
+  COMPARE_REF=feat/remove REPOSITORIES=app run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"COMPARE_REF needs DRY_RUN=true"* ]]
+  DRY_RUN=true COMPARE_REF='a b' REPOSITORIES=app run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+}
+
 @test "without a tag, the latest release of the source is used" {
   file app .github/workflows/ci.yml "    uses: o/src/.github/workflows/ci.yml@$OLD # v1.0.0"
   consumer app
@@ -397,6 +578,7 @@ EOF
 
 @test "invalid settings are refused before any request" {
   for setting in 'REPOSITORIES=o/app' 'REPOSITORIES=app:bad branch' 'REPOSITORIES= , ' 'TAG=1.1.0' \
+    'COMPARE_REF=main' \
     'AUTO_MERGE=yes' 'DRY_RUN=1' 'SOURCE=src' 'GITHUB_API_URL=http://api.github.test'; do
     run env REPOSITORIES=app "$setting" bash "$SCRIPT"
     [ "$status" -eq 1 ]

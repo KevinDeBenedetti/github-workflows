@@ -6,7 +6,7 @@ SCRIPT="$BATS_TEST_DIRNAME/../.github/actions/setup-node/resolve.sh"
 setup() {
   cd "$BATS_TEST_TMPDIR"
   mkdir -p apps/web
-  unset DIR INPUT_PM INPUT_PNPM_VERSION INPUT_BUN_VERSION INPUT_FRAMEWORK
+  unset DIR INPUT_PM INPUT_PNPM_VERSION INPUT_BUN_VERSION INPUT_FRAMEWORK INPUT_TEST_ARGS
   export GITHUB_OUTPUT="$BATS_TEST_TMPDIR/out"
   : > "$GITHUB_OUTPUT"
 }
@@ -126,4 +126,33 @@ output_of() { sed -n "s/^$1=//p" "$GITHUB_OUTPUT"; }
     [ "$(output_of framework)" = nuxt ]
     [ "$(output_of build-output)" = .output ]
   done
+}
+
+@test "the test command follows the package manager; bun gets the kebab-case flag" {
+  INPUT_TEST_ARGS='--passWithNoTests --run' run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [ "$(output_of test-command)" = "pnpm test --passWithNoTests --run" ]
+  touch package-lock.json && : > "$GITHUB_OUTPUT"
+  INPUT_TEST_ARGS='--passWithNoTests' run bash "$SCRIPT"
+  [ "$(output_of test-command)" = "npm test -- --passWithNoTests" ]
+  rm package-lock.json && touch bun.lock && : > "$GITHUB_OUTPUT"
+  INPUT_TEST_ARGS='--passWithNoTests --coverage' run bash "$SCRIPT"
+  [ "$(output_of test-command)" = "bun run test --pass-with-no-tests --coverage" ]
+}
+
+@test "no test arguments: the bare test command" {
+  run bash "$SCRIPT"
+  [ "$(output_of test-command)" = "pnpm test" ]
+  touch package-lock.json && : > "$GITHUB_OUTPUT"
+  run bash "$SCRIPT"
+  [ "$(output_of test-command)" = "npm test --" ]
+}
+
+@test "test arguments are split on any whitespace, on one output line, never glob-expanded" {
+  touch a.test.js b.test.js
+  INPUT_TEST_ARGS=$'*.test.js\n  --ci' run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [ "$(output_of test-command)" = "pnpm test *.test.js --ci" ]
+  # Every line of GITHUB_OUTPUT is a key=value line: the newline did not leak.
+  [ "$(grep -c . "$GITHUB_OUTPUT")" -eq "$(grep -c '^[a-z-]*=' "$GITHUB_OUTPUT")" ]
 }

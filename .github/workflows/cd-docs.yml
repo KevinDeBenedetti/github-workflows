@@ -17,13 +17,16 @@ on:
         required: false
         default: true
       target-repo:
-        description: 'Centralized docs repository (owner/repo)'
+        description: >
+          Deprecated, with client-id: centralized docs repository (owner/repo)
+          the legacy dispatch goes to.
         type: string
         required: false
         default: 'KevinDeBenedetti/kevindebenedetti.github.io'
       target-directory:
         description: >
-          Logical name for this repo's docs in the central site
+          Deprecated, with client-id: logical name for this repo's docs in the
+          central site
           (used as metadata in the dispatch payload).
           Defaults to the calling repository name (e.g. github-workflows).
         type: string
@@ -35,7 +38,8 @@ on:
           docs/ changes on a schedule, so no dispatch (and no App) is needed:
           with client-id empty this workflow only verifies the docs. When set,
           the legacy `docs-updated` repository_dispatch is still sent, using a
-          token minted from this GitHub App (client-id + APP_PRIVATE_KEY).
+          token minted from this GitHub App (client-id + APP_PRIVATE_KEY). The
+          push-based sync leaves this workflow in the release before 1.0.0.
         type: string
         required: false
         default: ''
@@ -46,13 +50,13 @@ on:
         default: '"ubuntu-26.04"'
     outputs:
       docs-synced:
-        description: '"true" when the docs-updated dispatch was sent successfully.'
+        description: 'Deprecated, with client-id: "true" when the docs-updated dispatch was sent successfully.'
         value: ${{ jobs.dispatch.outputs.dispatched }}
     secrets:
       APP_PRIVATE_KEY:
         description: >
-          Private key of the GitHub App (client-id). Only needed with the
-          deprecated client-id input.
+          Deprecated, with client-id: private key of the GitHub App
+          (client-id). Only needed with the deprecated client-id input.
         required: false
 
 # Deny-all default: each job grants only the permissions it needs.
@@ -111,6 +115,9 @@ jobs:
       dispatched: ${{ steps.dispatch.outputs.dispatched }}
 
     steps:
+      - name: Deprecated input
+        run: echo "::warning title=Deprecated input::The push-based sync of cd-docs.yml (client-id, target-repo, target-directory, the APP_PRIVATE_KEY secret and the docs-synced output) is deprecated; remove them from the caller, the central site polls the docs. The dispatch job leaves cd-docs.yml in the release before 1.0.0."
+
       - name: Resolve target directory
         id: dirs
         env:
