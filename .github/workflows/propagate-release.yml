@@ -20,7 +20,9 @@ on:
         description: >
           Consumer repositories of the same owner, one per line or
           comma-separated: name, or name:branch to target a branch other than
-          the default one. Keep the list in a repository variable.
+          the default one. Keep the list in a repository variable. A public
+          repository propagates to public repositories only: its runs print
+          the list, so a private one is skipped and the run fails.
         type: string
         required: true
       tag:

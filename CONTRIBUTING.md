@@ -16,8 +16,9 @@ prek install                           # pre-commit, commit-msg and pre-push hoo
 ```
 
 On each commit the hooks check whitespace, YAML/JSON, actionlint, ShellCheck,
-the Renovate config, the docs, the consistency of the reusable workflows, and
-the commit message. Before a push that touches a script, an action or a test,
+the Renovate config, the docs, the consistency of the reusable workflows, the
+bare `! cmd` lines of the Bats tests (they never fail a test), and the commit
+message. Before a push that touches a script, an action or a test,
 they run the Bats suite (over a minute).
 
 The gate also runs [zizmor](https://docs.zizmor.sh), which has no hook. Run it
@@ -62,7 +63,8 @@ gh search code "KevinDeBenedetti/github-workflows/.github/workflows/<name>.yml" 
 4. **Tests:** a new or changed script ships with its Bats tests in `tests/`
    (`bats tests/`). A script that calls the GitHub API is tested against the
    fake curl of `tests/helpers/fake-github.bash`. The check-bot-commits,
-   cleanup-deployments, cleanup-runs and propagate-release scripts send their
+   cleanup-deployments, cleanup-runs, propagate-release and pr-description
+   (`update-body.sh`) scripts send their
    requests through the `github-api.sh` of their action folder. No action relies on another action's folder, so the same
    file sits in each one that needs it: edit one copy and copy it over the others
    (`scripts/check-workflow-consistency.py` compares them).
@@ -75,7 +77,9 @@ gh search code "KevinDeBenedetti/github-workflows/.github/workflows/<name>.yml" 
    is listed in the `extra-files` of
    `.github/release/release-please-config.json`: release-please then moves
    it on every release. The same script checks the pin, the marker and the
-   entry.
+   entry, and that each job of an example that calls a workflow grants every
+   permission the workflow's jobs request: GitHub refuses the run at startup
+   otherwise.
 6. **Downloaded tools** (actionlint, Gitleaks, lychee, …) are pinned in
    `.github/actions/install-tool/tools.json`, the only place a pin lives: the
    `install-tool` action reads it at run time. The one exception is

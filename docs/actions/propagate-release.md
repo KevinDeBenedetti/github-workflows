@@ -36,7 +36,7 @@ steps:
 
 | Input          | Default                                | Description                                                                                                                           |
 | -------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `repositories` | required                               | Consumer repositories, one per line or comma-separated: `name[:branch]`                                                               |
+| `repositories` | required                               | Consumer repositories, one per line or comma-separated: `name[:branch]`. A public source reaches public ones only                                                               |
 | `tag`          | `''`                                   | Release to move to; empty means the latest release of this repository                                                                 |
 | `auto-merge`   | `true`                                 | Turn on auto-merge on each pull request                                                                                               |
 | `dry-run`      | `false`                                | Log what would move, write nothing                                                                                                    |

@@ -24,7 +24,12 @@
 #      request fail at startup, with no check to show it: the pull request
 #      names them, and auto-merge stays off (turned off when already on).
 # An archived repository is skipped. A repository that fails is reported, the
-# next one still runs, and the run fails at the end.
+# next one still runs, and the run fails at the end. When SOURCE is public (or
+# its visibility cannot be read), a private consumer is skipped too: the runs
+# of a public repository print the list where anyone can read it. It gets no
+# pull request and is named in no line, annotation or summary row; the run
+# reports only their count and fails at the end. A consumer that cannot be
+# read at all is still named in its error: its visibility is not known.
 #
 # Talks to the REST and GraphQL APIs with curl, each token in a header file,
 # never on a command line: runner images outside GitHub's often ship no GitHub CLI.
@@ -40,7 +45,7 @@
 #                    DRY_RUN=true)
 #      GITHUB_TOKEN  contents, pull-requests and workflows write on the
 #                    consumers: a GitHub App installation token (required)
-#      SOURCE_TOKEN  reads SOURCE's releases (default: GITHUB_TOKEN)
+#      SOURCE_TOKEN  reads SOURCE's releases and visibility (default: GITHUB_TOKEN)
 #      SOURCE        owner/name whose pins move (default: GITHUB_REPOSITORY)
 #      GITHUB_API_URL, GITHUB_GRAPHQL_URL, GITHUB_SERVER_URL  set by the runner
 set -euo pipefail
@@ -119,6 +124,15 @@ status="$(api "$work/commit.json" "$work/source-auth-header" "$source_root/commi
 sha="$(jq -r '.sha // empty' "$work/commit.json")"
 [[ "$sha" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]] || fail "unexpected commit for $TAG: '$sha'"
 title="ci(deps): bump ${SOURCE} to ${TAG}"
+# A public source propagates to public repositories only. Read with the token
+# that reads SOURCE; an answer other than 200, or no `private` field, counts as
+# public.
+source_public=true
+status="$(api "$work/source.json" "$work/source-auth-header" "$source_root")"
+if [[ "$status" == 200 ]] && jq -e '.private == true' "$work/source.json" > /dev/null; then
+  source_public=false
+fi
+mkdir -p "$work/private-skipped"
 echo "Moving the pins of ${SOURCE} to ${TAG} (${sha:0:7})."
 if [[ "$DRY_RUN" == true ]]; then
   echo "Dry run: nothing is written."
@@ -189,6 +203,11 @@ propagate() {
     403 | 404) problem "not reachable (GitHub answered $status): install the GitHub App on it" || return ;;
     *) problem "GitHub answered $status reading the repository: $(message "$dir/repo.json")" || return ;;
   esac
+  # Before any line names the repository: a private one is left out by name.
+  if [[ "$source_public" == true ]] && jq -e '.private == true' "$dir/repo.json" > /dev/null; then
+    touch "$work/private-skipped/$name"
+    return 0
+  fi
   if [[ "$(jq -r '.archived' "$dir/repo.json")" == true ]]; then
     result "skipped: archived"
     return 0
@@ -456,6 +475,15 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     fi
   } >> "$GITHUB_STEP_SUMMARY"
 fi
+private_skipped="$(find "$work/private-skipped" -type f | wc -l | tr -d ' ')"
+if ((private_skipped > 0)); then
+  echo "::error::${private_skipped} private repository(ies) skipped: a public repository's runs print the list" >&2
+  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    printf '\n%s private repository(ies) skipped: a public repository propagates to public repositories only.\n' \
+      "$private_skipped" >> "$GITHUB_STEP_SUMMARY"
+  fi
+fi
 if ((failed > 0)); then
   fail "${failed} repository(ies) failed: see the errors above"
 fi
+((private_skipped == 0)) || exit 1 # reported above, with the count

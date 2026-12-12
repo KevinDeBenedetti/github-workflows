@@ -16,7 +16,8 @@ inputs:
     description: >
       Consumer repositories of the same owner, one per line or
       comma-separated: name, or name:branch to target a branch other than the
-      default one.
+      default one. A public source propagates to public repositories only:
+      its runs print the list, so a private one is skipped and the run fails.
     required: true
   tag:
     description: Release to move to (vX.Y.Z). Empty means the latest release of this repository.

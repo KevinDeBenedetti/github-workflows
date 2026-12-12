@@ -54,6 +54,15 @@ jobs:
 
    Each line is `name`, a repository of the same owner, or `name:branch` to target a
    branch other than the default one, such as an integration branch.
+
+   A public repository propagates to public repositories only. Its runs print the
+   list (the step inputs, the token step, one line per repository, the job summary)
+   where anyone signed in can read it. So a private consumer gets no pull request and
+   is named in no line the script prints: the run reports how many were skipped and
+   fails. A consumer the App cannot read at all is still named in its error, since
+   its visibility is not known then. The step inputs still show the variable, so a private name put there by
+   mistake leaks until it is removed. A private repository that releases keeps
+   propagating to private ones.
 3. In each consumer repository:
    - for pull requests that merge themselves, allow auto-merge (**Settings → General →
      Allow auto-merge**) and require status checks on the target branch, in a ruleset:
