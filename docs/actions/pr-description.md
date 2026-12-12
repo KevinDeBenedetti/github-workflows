@@ -67,7 +67,9 @@ steps:
    `merge-body.py` filters the description (see [Filtered text](#filtered-text)),
    then replaces the managed block or puts one on top. The body and the title are
    saved in one call, each only when it changed. Only this step gets the GitHub token, through a header file
-   rather than a command line, and only for an `https://` `GITHUB_API_URL`
+   rather than a command line, and only for an `https://` `GITHUB_API_URL`.
+   A refused or failed request ends the step with GitHub's status and message
+   on one line (`000` when GitHub cannot be reached)
 
 ## The managed block
 

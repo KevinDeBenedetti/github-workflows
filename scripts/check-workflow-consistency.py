@@ -39,6 +39,13 @@
    the layers cd-docker.yml wrote, and a scope changed on one side only makes
    every pull request build start cold, with nothing failing.
 
+6. A reusable workflow gets at most the permissions its caller grants, and
+   GitHub refuses the run at startup when one of its jobs requests more. Each
+   job of an example that calls one of this repo's workflows must grant (in
+   its own `permissions:`, or else the file's top-level block) every scope the
+   callee's jobs request, at least at the level requested. A call job with no
+   block at all fails too: the caller's repository default would decide.
+
 Usage: check-workflow-consistency.py [files...]   (no args → all workflows)
 Run from the repository root.
 """
@@ -90,6 +97,10 @@ GHA_FORMAT = re.compile(r"format\('(?P<entry>type=gha[^']*)'(?P<args>(?:\s*,\s*[
 GHA_LITERAL = re.compile(r"type=gha(?:,(?:\$\{\{.*?\}\}|[^,'\s])*)*")
 # One option of a cache entry: an expression may hold a comma.
 CACHE_OPTION = re.compile(r"(?:\$\{\{.*?\}\}|[^,'\s])+")
+# A job of an example that calls one of this repo's reusable workflows.
+WORKFLOW_CALL = re.compile(r"^KevinDeBenedetti/github-workflows/\.github/workflows/(?P<name>[\w.-]+)@")
+LEVELS = {"none": 0, "read": 1, "write": 2}
+LEVEL_NAMES = {v: k for k, v in LEVELS.items()}
 # Stands for BuildKit's default scope, used when the entry names none.
 DEFAULT_SCOPE = ""
 
@@ -264,6 +275,65 @@ def check_docker_steps() -> list[str]:
     return errors
 
 
+def permission_levels(block: object) -> dict[str, int] | str:
+    """A permissions block as {scope: level}; 'read-all' or 'write-all' as is."""
+    if isinstance(block, str):
+        return block
+    return {scope: LEVELS.get(str(level), 0) for scope, level in (block or {}).items()}
+
+
+def granted(levels: dict[str, int] | str, scope: str) -> int:
+    """The level a caller's grant gives SCOPE."""
+    if levels == "write-all":
+        return LEVELS["write"]
+    if levels == "read-all":
+        return LEVELS["read"]
+    return levels.get(scope, 0) if isinstance(levels, dict) else 0
+
+
+def requested_permissions(callee: dict) -> dict[str, int]:
+    """The union of what the callee's jobs request: a job's own block, or the
+    callee's top-level one for a job without."""
+    top = callee.get("permissions")
+    wanted: dict[str, int] = {}
+    for job in (callee.get("jobs") or {}).values():
+        block = (job or {}).get("permissions", top)
+        if block is None:
+            continue
+        levels = permission_levels(block)
+        if isinstance(levels, str):
+            levels = {"*": LEVELS["write" if levels == "write-all" else "read"]}
+        for scope, level in levels.items():
+            wanted[scope] = max(wanted.get(scope, 0), level)
+    return wanted
+
+
+def check_call_permissions(path: Path, doc: dict) -> list[str]:
+    errors = []
+    for name, job in (doc.get("jobs") or {}).items():
+        m = WORKFLOW_CALL.match(str((job or {}).get("uses", "")))
+        if not m:
+            continue
+        callee = m.group("name")
+        callee_path = WORKFLOWS / callee
+        if not callee_path.exists():
+            errors.append(f"{path}: job '{name}' calls {callee}, no such workflow in {WORKFLOWS}")
+            continue
+        block = job.get("permissions", doc.get("permissions"))
+        if block is None:
+            errors.append(
+                f"{path}: job '{name}' grants no permissions block, so the repository default caps {callee}"
+            )
+            continue
+        grant = permission_levels(block)
+        wanted = requested_permissions(yaml.safe_load(callee_path.read_text()) or {})
+        for scope, level in sorted(wanted.items()):
+            if level and granted(grant, scope) < level:
+                shown = "every scope" if scope == "*" else scope
+                errors.append(f"{path}: job '{name}' does not grant {shown}: {LEVEL_NAMES[level]}, which {callee} requests")
+    return errors
+
+
 # Helpers an action sources from its own folder, the same file in each folder
 # that needs it: an action cannot read another action's folder.
 SHARED_HELPERS = ("github-api.sh",)
@@ -314,6 +384,8 @@ def main(argv: list[str]) -> int:
         errors += check_catalogs(reusable, actions)
     if CI_DOCKER.exists() and CD_DOCKER.exists() and {CI_DOCKER, CD_DOCKER} & set(files):
         errors += check_docker_steps()
+    for path in examples:
+        errors += check_call_permissions(path, yaml.safe_load(path.read_text()) or {})
     for path in examples + docs:
         errors += check_action_refs(path, version, extra_files, EXAMPLE_REF)
     errors += check_shared_copies()

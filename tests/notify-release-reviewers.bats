@@ -51,7 +51,7 @@ edits() { grep '^pr edit' "$STUB/gh.log" || true; }
   [ "$(edits)" = "$(printf '%s\n' \
     'pr edit 12 --repo o/r --add-reviewer octocat,hubot' \
     'pr edit 15 --repo o/r --add-reviewer octocat,hubot')" ]
-  ! grep -q '^pr list' "$STUB/gh.log"
+  [ "$(grep -c '^pr list' "$STUB/gh.log")" -eq 0 ]
 }
 
 @test "a user already asked, in any case, is skipped; a PR with nobody left gets no edit" {

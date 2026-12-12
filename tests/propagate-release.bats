@@ -361,7 +361,11 @@ EOF
   [ "$status" -eq 0 ]
   sent 'POST /repos/o/app/git/trees' | jq -e '[.tree[].path] | sort == [".github/workflows/ci.yml", "prek.toml"]'
   # Every blob sent, decoded: the prek.toml one carries the new rev.
-  for f in "$STUB_DIR"/sent/*.json; do jq -r '.content // empty' "$f"; done | base64 --decode > blobs
+  # Each decoded on its own: joined, a padded one would cut the others short.
+  for f in "$STUB_DIR"/sent/*.json; do
+    jq -r '.content // empty' "$f" | base64 --decode
+    echo
+  done > blobs
   grep -qx 'rev = "v1.1.0"' blobs
   sent 'POST /repos/o/app/pulls' | jq -e '.body | contains("| `prek.toml` | `.pre-commit-hooks.yaml` | v1.0.0 | v1.1.0 |")'
 }
@@ -424,6 +428,43 @@ EOF
   sent 'POST /repos/o/app/pulls' | jq -e '.base == "dev"'
   [[ "$output" == *"o/old: skipped: archived"* ]]
   refute grep -q '/repos/o/old/git/' "$STUB_DIR/curl.log"
+}
+
+# A public source's runs print the consumers where anyone can read them: a
+# private consumer is left out, named nowhere, and the run fails with a count.
+@test "a public source skips a private consumer, names it nowhere, and fails with the count" {
+  printf '{"private": false}' > "$STUB_DIR/repo-src.json"
+  file hush-x .github/workflows/ci.yml "    uses: o/src/.github/workflows/ci.yml@$OLD # v1.0.0"
+  consumer hush-x main '{"private": true}'
+  file app .github/workflows/ci.yml "    uses: o/src/.github/workflows/ci.yml@$OLD # v1.0.0"
+  consumer app
+  export GITHUB_STEP_SUMMARY="$BATS_TEST_TMPDIR/summary.md"
+  REPOSITORIES='hush-x, app' run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"::error::1 private repository(ies) skipped: a public repository's runs print the list"* ]]
+  [ "$(grep -c 'hush-x' <<< "$output")" -eq 0 ]
+  [ "$(grep -c 'hush-x' "$GITHUB_STEP_SUMMARY")" -eq 0 ]
+  [ "$(grep -c '/repos/o/hush-x/' "$STUB_DIR/curl.log")" -eq 0 ]
+  grep -q 'POST /repos/o/app/pulls' "$STUB_DIR/curl.log"
+  grep -qF '| `o/app` | pull request, merges once its checks pass' "$GITHUB_STEP_SUMMARY"
+}
+
+@test "a source whose visibility cannot be read counts as public" {
+  file hush-x .github/workflows/ci.yml "    uses: o/src/.github/workflows/ci.yml@$OLD # v1.0.0"
+  consumer hush-x main '{"private": true}'
+  REPOSITORIES=hush-x run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"1 private repository(ies) skipped"* ]]
+  [ "$(grep -c 'hush-x' <<< "$output")" -eq 0 ]
+}
+
+@test "a private source still propagates to a private consumer" {
+  printf '{"private": true}' > "$STUB_DIR/repo-src.json"
+  file hush-x .github/workflows/ci.yml "    uses: o/src/.github/workflows/ci.yml@$OLD # v1.0.0"
+  consumer hush-x main '{"private": true}'
+  REPOSITORIES=hush-x run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  grep -q 'POST /repos/o/hush-x/pulls' "$STUB_DIR/curl.log"
 }
 
 @test "a repository the App cannot reach fails, the others still get their pull request" {

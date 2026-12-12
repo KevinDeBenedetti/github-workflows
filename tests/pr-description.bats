@@ -89,13 +89,17 @@ describe_with() {
 
 # stub_curl PR_JSON [STATUS]: a fake GitHub (helpers/fake-github.bash) that
 # serves the pull request with STATUS (200 by default) and keeps the body of a
-# PATCH in patched.json. It logs every call: arguments, headers, method and URL.
+# PATCH in patched.json, answering it with patch.status and patch.json when the
+# test writes them (200 and {} otherwise). It logs every call: arguments,
+# headers, method and URL.
 stub_curl() {
   printf '%s\n' "$1" > "$STUB_DIR/pr.json"
   printf '%s' "${2:-200}" > "$STUB_DIR/pr.status"
   fake_github "" "$(cat <<'EOF'
 case "$method" in
-  PATCH) cp "$data" "$STUB_DIR/patched.json"; reply 200 '{}' ;;
+  PATCH)
+    cp "$data" "$STUB_DIR/patched.json"
+    reply "$(cat "$STUB_DIR/patch.status" 2> /dev/null || echo 200)" "$(cat "$STUB_DIR/patch.json" 2> /dev/null || echo '{}')" ;;
   GET) reply "$(cat "$STUB_DIR/pr.status")" "$(cat "$STUB_DIR/pr.json")" ;;
 esac
 EOF
@@ -602,12 +606,31 @@ EOF
   done
 }
 
-@test "update: an API error fails and shows GitHub's answer" {
+@test "update: an API error fails with the status and GitHub's message on one line" {
   stub_curl '{"message":"Resource not accessible by integration"}' 403
   printf 'Adds b.\n' > description.md
   run update
   [ "$status" -eq 1 ]
-  [[ "$output" == *"Resource not accessible by integration"* ]]
+  [[ "$output" == *"GitHub answered 403 reading pull request #7: Resource not accessible by integration"* ]]
+}
+
+@test "update: a refused PATCH fails with the status, GitHub's message and the permission it needs" {
+  stub_curl '{"number":7,"body":""}'
+  printf '403' > "$STUB_DIR/patch.status"
+  printf '%s' '{"message":"Resource not\nnot accessible::x"}' > "$STUB_DIR/patch.json"
+  printf 'Adds b.\n' > description.md
+  run update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"GitHub answered 403 updating pull request #7: Resource not not accessible: :x (does the caller grant pull-requests: write?)"* ]]
+  [[ "$output" != *"Updated the"* ]]
+}
+
+@test "update: an unreachable GitHub fails with 000 and curl's error" {
+  unreachable_github
+  printf 'Adds b.\n' > description.md
+  run update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"GitHub answered 000 reading pull request #7: GitHub could not be reached (curl: (7) Failed to connect to api.github.test port 443)"* ]]
 }
 
 @test "update: rejects a pull request number that is not a number" {
@@ -621,7 +644,8 @@ EOF
   printf 'Adds b.\n' > description.md
   for url in http://api.example https:///nohost ftp://api.example; do
     run update GITHUB_API_URL="$url"
-    [ "$status" -eq 2 ] || { echo "accepted: $url"; return 1; }
+    [ "$status" -eq 1 ] || { echo "accepted: $url"; return 1; }
+    [[ "$output" == *"::error::GITHUB_API_URL must be an https:// URL, not '$url'"* ]]
   done
   [ ! -e "$BATS_TEST_TMPDIR/curl.log" ]
 }

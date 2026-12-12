@@ -350,3 +350,100 @@ docker_cache_to() {
   [ "$status" -eq 1 ]
   [[ "$output" == *".github/actions/b/github-api.sh differs from .github/actions/a/github-api.sh: copy one over the other"* ]]
 }
+
+# A reusable workflow gets at most what its caller grants: GitHub refuses the
+# run at startup when one of its jobs requests more.
+callee_with_permissions() {
+  cat > .github/workflows/ci-lint.yml <<'YAML'
+name: CI lint
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: $/.github/actions/lint
+  comment:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - run: "true"
+YAML
+}
+
+# example_granting BLOCK: examples/ci.yml, one job calling ci-lint.yml with
+# BLOCK (YAML lines) under it, listed in extra-files.
+example_granting() {
+  {
+    printf 'name: CI\non:\n  pull_request:\npermissions: {}\njobs:\n  ci:\n'
+    printf '    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-lint.yml@v1.2.3 # x-release-please-version\n'
+    printf '%s\n' "$1"
+  } > examples/ci.yml
+  list_extra_files examples/ci.yml
+}
+
+@test "an example granting every permission its workflow's jobs request passes" {
+  callee_with_permissions
+  example_granting $'    permissions:\n      contents: read\n      pull-requests: write'
+  check
+  [ "$status" -eq 0 ]
+}
+
+@test "write granted covers a read requested" {
+  callee_with_permissions
+  example_granting $'    permissions:\n      contents: write\n      pull-requests: write'
+  check
+  [ "$status" -eq 0 ]
+}
+
+@test "an example missing a scope, or granting read for a write, fails" {
+  callee_with_permissions
+  example_granting $'    permissions:\n      pull-requests: read'
+  check
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"examples/ci.yml: job 'ci' does not grant contents: read, which ci-lint.yml requests"* ]]
+  [[ "$output" == *"examples/ci.yml: job 'ci' does not grant pull-requests: write, which ci-lint.yml requests"* ]]
+}
+
+@test "the file's top-level block counts for a call job that has none" {
+  callee_with_permissions
+  {
+    printf 'name: CI\non:\n  pull_request:\npermissions:\n  contents: read\n  pull-requests: write\njobs:\n  ci:\n'
+    printf '    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-lint.yml@v1.2.3 # x-release-please-version\n'
+  } > examples/ci.yml
+  list_extra_files examples/ci.yml
+  check
+  [ "$status" -eq 0 ]
+  sed -i.bak '/pull-requests: write/d' examples/ci.yml
+  check
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"does not grant pull-requests: write"* ]]
+}
+
+@test "an example with no permissions block at all fails" {
+  callee_with_permissions
+  {
+    printf 'name: CI\non:\n  pull_request:\njobs:\n  ci:\n'
+    printf '    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-lint.yml@v1.2.3 # x-release-please-version\n'
+  } > examples/ci.yml
+  list_extra_files examples/ci.yml
+  check
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"examples/ci.yml: job 'ci' grants no permissions block, so the repository default caps ci-lint.yml"* ]]
+}
+
+@test "write-all covers every request, read-all no write" {
+  callee_with_permissions
+  example_granting '    permissions: write-all'
+  check
+  [ "$status" -eq 0 ]
+  example_granting '    permissions: read-all'
+  check
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"does not grant pull-requests: write"* ]]
+  [[ "$output" != *"contents: read"* ]]
+}
