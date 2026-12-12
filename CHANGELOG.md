@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.58.1](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.58.0...v0.58.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **propagate-release:** keep private consumers out of a public repository's propagation ([893feab](https://github.com/KevinDeBenedetti/github-workflows/commit/893feab0745721687c44fd0cbe36757f99f0a407)), closes [#255](https://github.com/KevinDeBenedetti/github-workflows/issues/255) [#238](https://github.com/KevinDeBenedetti/github-workflows/issues/238) [#227](https://github.com/KevinDeBenedetti/github-workflows/issues/227) [#237](https://github.com/KevinDeBenedetti/github-workflows/issues/237) [#247](https://github.com/KevinDeBenedetti/github-workflows/issues/247)
+
 ## [0.58.0](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.57.2...v0.58.0) (2026-12-04)
 
 
