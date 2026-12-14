@@ -41,10 +41,12 @@
 
 6. A reusable workflow gets at most the permissions its caller grants, and
    GitHub refuses the run at startup when one of its jobs requests more. Each
-   job of an example that calls one of this repo's workflows must grant (in
-   its own `permissions:`, or else the file's top-level block) every scope the
-   callee's jobs request, at least at the level requested. A call job with no
-   block at all fails too: the caller's repository default would decide.
+   job of an example or of a workflow of this repo that calls one of this
+   repo's workflows (remotely, or locally as `./.github/workflows/<name>`) must
+   grant (in its own `permissions:`, or else the file's top-level block) every
+   scope the callee's jobs request, at least at the level requested. A call
+   job with no block at all fails too: the caller's repository default would
+   decide.
 
 Usage: check-workflow-consistency.py [files...]   (no args → all workflows)
 Run from the repository root.
@@ -97,8 +99,12 @@ GHA_FORMAT = re.compile(r"format\('(?P<entry>type=gha[^']*)'(?P<args>(?:\s*,\s*[
 GHA_LITERAL = re.compile(r"type=gha(?:,(?:\$\{\{.*?\}\}|[^,'\s])*)*")
 # One option of a cache entry: an expression may hold a comma.
 CACHE_OPTION = re.compile(r"(?:\$\{\{.*?\}\}|[^,'\s])+")
-# A job of an example that calls one of this repo's reusable workflows.
-WORKFLOW_CALL = re.compile(r"^KevinDeBenedetti/github-workflows/\.github/workflows/(?P<name>[\w.-]+)@")
+# A job that calls one of this repo's reusable workflows: remotely (examples)
+# or locally (this repo's own orchestrators, such as ci-cd.yml).
+WORKFLOW_CALL = re.compile(
+    r"^(?:KevinDeBenedetti/github-workflows/\.github/workflows/(?P<name>[\w.-]+)@"
+    r"|\./\.github/workflows/(?P<local>[\w.-]+)$)"
+)
 LEVELS = {"none": 0, "read": 1, "write": 2}
 LEVEL_NAMES = {v: k for k, v in LEVELS.items()}
 # Stands for BuildKit's default scope, used when the entry names none.
@@ -314,7 +320,7 @@ def check_call_permissions(path: Path, doc: dict) -> list[str]:
         m = WORKFLOW_CALL.match(str((job or {}).get("uses", "")))
         if not m:
             continue
-        callee = m.group("name")
+        callee = m.group("name") or m.group("local")
         callee_path = WORKFLOWS / callee
         if not callee_path.exists():
             errors.append(f"{path}: job '{name}' calls {callee}, no such workflow in {WORKFLOWS}")
@@ -374,6 +380,7 @@ def main(argv: list[str]) -> int:
         doc = yaml.safe_load(path.read_text()) or {}
         errors += check_self_refs(path)
         errors += check_with_keys(path, doc)
+        errors += check_call_permissions(path, doc)
         if is_reusable(doc):
             reusable.append(path)
     if not argv:
