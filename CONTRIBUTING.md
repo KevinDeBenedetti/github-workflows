@@ -77,9 +77,10 @@ gh search code "KevinDeBenedetti/github-workflows/.github/workflows/<name>.yml" 
    is listed in the `extra-files` of
    `.github/release/release-please-config.json`: release-please then moves
    it on every release. The same script checks the pin, the marker and the
-   entry, and that each job of an example that calls a workflow grants every
-   permission the workflow's jobs request: GitHub refuses the run at startup
-   otherwise.
+   entry, and that each job of an example, or of a workflow such as
+   `ci-cd.yml` (`uses: ./.github/workflows/<name>.yml`), that calls a workflow
+   grants every permission the workflow's jobs request: GitHub refuses the run
+   at startup otherwise.
 6. **Downloaded tools** (actionlint, Gitleaks, lychee, …) are pinned in
    `.github/actions/install-tool/tools.json`, the only place a pin lives: the
    `install-tool` action reads it at run time. The one exception is

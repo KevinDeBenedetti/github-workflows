@@ -447,3 +447,37 @@ example_granting() {
   [[ "$output" == *"does not grant pull-requests: write"* ]]
   [[ "$output" != *"contents: read"* ]]
 }
+
+# orchestrator_granting BLOCK: .github/workflows/ci-cd.yml, one job calling
+# ci-lint.yml locally with BLOCK (YAML lines) under it.
+orchestrator_granting() {
+  {
+    printf 'name: CI / CD\non:\n  push:\npermissions: {}\njobs:\n  lint:\n'
+    printf '    uses: ./.github/workflows/ci-lint.yml\n'
+    printf '%s\n' "$1"
+  } > .github/workflows/ci-cd.yml
+}
+
+@test "a local call granting every permission its workflow's jobs request passes" {
+  callee_with_permissions
+  orchestrator_granting $'    permissions:\n      contents: read\n      pull-requests: write'
+  check
+  [ "$status" -eq 0 ]
+}
+
+@test "a local call missing a scope fails" {
+  callee_with_permissions
+  orchestrator_granting $'    permissions:\n      contents: read'
+  check
+  [ "$status" -eq 1 ]
+  [[ "$output" == *".github/workflows/ci-cd.yml: job 'lint' does not grant pull-requests: write, which ci-lint.yml requests"* ]]
+  [[ "$output" != *"contents: read, which"* ]]
+}
+
+@test "a local call to a workflow that does not exist fails" {
+  orchestrator_granting $'    permissions:\n      contents: read'
+  sed -i.bak 's/ci-lint.yml/ci-missing.yml/' .github/workflows/ci-cd.yml
+  check
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"job 'lint' calls ci-missing.yml, no such workflow in .github/workflows"* ]]
+}
