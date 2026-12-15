@@ -7,12 +7,14 @@
 # Two jobs, so that no job both runs code and holds a write credential:
 #   refresh — runs the script of the pull request (it downloads every release
 #             asset) with a read-only token and no secret;
-#   commit  — writes tools.json to the branch through the GitHub API with a
-#             token of the release GitHub App. It checks nothing out and runs
-#             nothing from the repository.
-# The App's token, unlike the job's, starts CI on the new commit, and the
-# commit is authored by the App like Renovate's own (platformCommit): Renovate
-# keeps managing the branch. When it rebuilds the branch, this runs again.
+#   commit  — writes tools.json to the branch through the GitHub API with the
+#             job's token, then starts ci-cd.yml on the branch. It checks
+#             nothing out and runs nothing from the repository.
+# A commit made with the job's token starts no workflow, a workflow_dispatch
+# excepted: the dispatched CI / CD run reports `CI — Gate` on the new commit.
+# The commit is authored by github-actions[bot], which renovate.json lists in
+# gitIgnoredAuthors: Renovate keeps managing the branch. When it rebuilds the
+# branch, this runs again.
 #
 # Only on Renovate's branches of this repository: a fork's pull request never
 # starts a job. Not a reusable workflow: it serves this repository only.
@@ -77,24 +79,16 @@ jobs:
     if: needs.refresh.outputs.changed == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
-    # The job token is not used: the commit goes through the App's token below.
-    permissions: {}
+    permissions:
+      contents: write   # one commit on the pull request's branch
+      actions: write    # start ci-cd.yml on the new commit
     steps:
-      - name: Mint the App token
-        id: app
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          repositories: ${{ github.event.repository.name }}
-          permission-contents: write   # one commit on the pull request's branch
-
       # A commit made through the API is signed by GitHub. The blob SHA makes
       # the write conditional: when the branch moved since the refresh job
       # read it, GitHub refuses and the run of the newer commit takes over.
       - name: Commit the refreshed checksums
         env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           BRANCH: ${{ github.head_ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -108,3 +102,12 @@ jobs:
             -f sha="$blob" \
             -f content="$CONTENT" \
             --jq '"Committed \(.commit.sha) on " + env.BRANCH'
+
+      # The commit above starts no workflow: CI runs through a dispatch on
+      # the branch, whose head is now that commit.
+      - name: Start CI on the new commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          BRANCH: ${{ github.head_ref }}
+        run: gh workflow run ci-cd.yml --repo "$REPOSITORY" --ref "$BRANCH"

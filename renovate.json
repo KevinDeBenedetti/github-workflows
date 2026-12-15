@@ -13,6 +13,10 @@
     "**/.mise/locks/**",
     "**/.config/mise/locks/**"
   ],
+  "gitIgnoredAuthors": [
+    "41898282+github-actions[bot]@users.noreply.github.com",
+    "github-actions[bot]@users.noreply.github.com"
+  ],
   "enabledManagers": ["github-actions", "custom.regex", "custom.jsonata"],
   "github-actions": {
     "description": "Also the `uses:` lines of the docs and the examples: their SHA pins are copied into other repositories, so they move with the workflows' own.",

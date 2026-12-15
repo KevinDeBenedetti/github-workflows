@@ -9,14 +9,13 @@
 # The reusable workflows reach their composite actions with `uses: $/…`,
 # which GitHub resolves to the commit the workflow runs from: ci-shell below
 # exercises them at this PR's commit, as callers will at a release tag.
-# ci-actions also runs them through `./` refs, which actionlint can check
-# (it does not know `$/` yet — see .github/actionlint.yaml).
+# ci-actions runs, through `./` refs, the few actions no workflow here uses.
 #
 # Jobs:
 #   ci-shell     — shellcheck + actionlint + bats (ci-shell.yml)        [push + PR]
 #   ci-docs      — docs checks (ci-docs.yml)                            [push + PR]
 #   ci-zizmor    — GitHub Actions security lint (zizmor)                [push + PR]
-#   ci-actions   — same checks through the local composite actions            [push + PR]
+#   ci-actions   — the actions no workflow above runs (detect-changes, …)  [push + PR]
 #   ci-checksums — pinned tool checksums match their release assets      [push + PR]
 #   ci-prek      — this repo's prek hooks, server-side (ci-prek.yml)     [push + PR]
 #   ci-kubernetes — manifests, a chart and a kustomization validated (ci-kubernetes.yml) [push + PR]
@@ -88,12 +87,14 @@ jobs:
       contents: read
 
   # ── CI — Local composite actions ─────────────────────────────────────────────
-  # Runs this checkout's ./.github/actions/* through `./` refs, which actionlint
-  # checks (ci-shell.yml reaches the same commit's actions through `$/`).
+  # The actions no reusable workflow of this pipeline already runs. ShellCheck,
+  # actionlint, Bats and the docs checks run in ci-shell and ci-docs, and
+  # kubeconform in ci-kubernetes, through `$/` at this same commit: running
+  # them again here only repeated the same checks on the same files.
   ci-actions:
     name: CI — Local actions
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -102,26 +103,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: ShellCheck (local action)
-        uses: ./.github/actions/shellcheck
-
-      - name: actionlint (local action)
-        uses: ./.github/actions/actionlint
-
-      - name: Bats (local action)
-        uses: ./.github/actions/bats
-        with:
-          tests-dir: tests/
-
-      - name: Docs link check (local action)
-        uses: ./.github/actions/check-docs-links
-
-      - name: Docs external link check (local action)
-        uses: ./.github/actions/check-docs-external-links
-
-      - name: VitePress markdown check (local action)
-        uses: ./.github/actions/check-vitepress-md
-
       # Exercises the action's nested `uses: $/…` call to change-base, with
       # fetch-base on this depth-1 checkout. The action folders stand in for a
       # monorepo's apps.
@@ -129,15 +110,6 @@ jobs:
         uses: ./.github/actions/detect-changes
         with:
           apps-directory: .github/actions
-
-      # No workflow of this repository runs kubeconform: the action validates
-      # a one-manifest fixture here, which also proves install-tool's
-      # kubeconform entry. The built-in schemas only: no catalog fetch.
-      - name: kubeconform (local action)
-        uses: ./.github/actions/kubeconform
-        with:
-          paths: tests/fixtures/kubernetes/
-          include-crds-catalog: 'false'
 
       # Writes its summary to this run's job summary, with placeholder values.
       - name: notify-deployment (local action)
