@@ -115,3 +115,15 @@ edits() { grep '^pr edit' "$STUB/gh.log" || true; }
   [ "$status" -eq 0 ]
   [ ! -f "$STUB/gh.log" ]
 }
+
+@test "a user listed twice is asked once, even after a list too long for a pipe buffer" {
+  # 2000 logins of 39 characters: about 80 KB, past the 64 KB a pipe holds, so
+  # a dedupe that pipes the list into grep -q loses its writer to SIGPIPE.
+  pad=$(printf 'a%.0s' $(seq 34))
+  logins=$(for i in $(seq 1 2000); do printf 'u%04d%s,' "$i" "$pad"; done)
+  REVIEWERS="octocat,${logins}OCTOCAT" PRS='[{"number":12}]' run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  reviewers=$(edits | sed 's/.*--add-reviewer //' | tr ',' '\n')
+  [ "$(grep -cix octocat <<< "$reviewers")" -eq 1 ]
+  [ "$(wc -l <<< "$reviewers" | tr -d ' ')" -eq 2001 ]
+}

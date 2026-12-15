@@ -38,8 +38,9 @@ for u in "${ENTRIES[@]}"; do
     warn "notify-reviewers: '$u' is not a GitHub login, skipping it"
     continue
   fi
-  # Once each, case aside.
-  printf '%s\n' "${USERS[@]}" | grep -qixF -- "$u" || USERS+=("$u")
+  # Once each, case aside. Not a pipe: with pipefail, grep -q stopping at the
+  # first match can kill printf (SIGPIPE) and fail the test (SC2337).
+  grep -qixF -- "$u" < <(printf '%s\n' "${USERS[@]}") || USERS+=("$u")
 done
 if [ "${#USERS[@]}" -eq 0 ]; then
   echo "ℹ️ No reviewer to notify"
