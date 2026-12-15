@@ -48,8 +48,8 @@
     "extract": "tar.xz",
     "member": "shellcheck-v{v}/shellcheck",
     "sha256": {
-      "amd64": "8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198",
-      "arm64": "12b331c1d2db6b9eb13cfca64306b1b157a86eb69db83023e261eaa7e7c14588"
+      "amd64": "28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754",
+      "arm64": "ce1d8583a588c1065afc6808ee2d80746d463228323281e625300b3c5df35491"
     }
   },
   "lychee": {
@@ -101,8 +101,8 @@
     "member": "claude",
     "releaseManifest": "https://downloads.claude.ai/claude-code-releases/{v}/manifest.json",
     "sha256": {
-      "amd64": "a2df1f41bb00250992926420d0063f89b127cb81abdd284dbefb80c50ff1d026",
-      "arm64": "50c305fcb8912851ce774429131d94ed6f84edbe3d8d0ed7a59dade5d893acc0"
+      "amd64": "b76dfbed1b73751a5485bb8d44ea15325854909ac82010a77143b6210c220d06",
+      "arm64": "da5e5a2b886c5d1322ceaeb7f187007f7fb43bed5420e570d8de7f136d2f9efb"
     }
   },
   "tflint": {
@@ -137,8 +137,8 @@
     "member": "trivy",
     "sums": "https://github.com/aquasecurity/trivy/releases/download/v{v}/trivy_{v}_checksums.txt",
     "sha256": {
-      "amd64": "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf",
-      "arm64": "ab9d51f86e6a5fb936f605faff6b593ac51bc378fff4d3e8b9d58358b9c367c3"
+      "amd64": "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6",
+      "arm64": "fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595"
     }
   },
   "helm": {
@@ -154,8 +154,8 @@
     "extract": "tar.gz",
     "member": "linux-{a}/helm",
     "sha256": {
-      "amd64": "d1c0278d46beab79582d7e50f5b3dc206944ba8e577cde618513fd07daa53983",
-      "arm64": "df31cb61680ef728f82c770e5280dd565617bee6b039d37e85c677288be4bbb0"
+      "amd64": "6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656",
+      "arm64": "4df87b2eb63600185b960efb3eb16524e4cc50a0165555943639fae4ca462637"
     }
   },
   "kustomize": {
