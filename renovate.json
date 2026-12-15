@@ -98,6 +98,12 @@
       "dependencyDashboardApproval": true
     },
     {
+      "description": "The `version` input of zizmorcore/zizmor-action (ci-cd.yml) has two readers: the `# renovate: datasource=pypi depName=zizmor` comment above it, and the github-actions manager, which reads it as the image ghcr.io/zizmorcore/zizmor and pins a digest the input cannot hold. That digest pin fails the whole weekly group with `update failure` (#254). The pypi reader stays: the action installs zizmor from a hash-locked wheel.",
+      "matchManagers": ["github-actions"],
+      "matchDepNames": ["ghcr.io/zizmorcore/zizmor"],
+      "enabled": false
+    },
+    {
       "description": "promtool and yq are installed by the same step in ci-prometheus.yml: labelled so they stand out in the preset's single weekly pull request.",
       "matchPackageNames": ["prometheus/prometheus", "mikefarah/yq"],
       "addLabels": ["prometheus"]
