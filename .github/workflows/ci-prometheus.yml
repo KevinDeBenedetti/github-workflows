@@ -42,7 +42,7 @@ on:
         type: string
         required: false
         # renovate: datasource=github-releases depName=prometheus/prometheus
-        default: 3.16.0
+        default: 3.17.0
       yq-version:
         description: mikefarah/yq release tag (with the leading v)
         type: string

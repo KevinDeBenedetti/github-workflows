@@ -14,7 +14,7 @@ inputs:
     description: uv version to install
     required: false
     # renovate: datasource=pypi depName=uv
-    default: 0.13.10
+    default: 0.13.15
   install:
     description: Run uv sync after setup
     required: false
@@ -38,7 +38,7 @@ runs:
       # Pinned to an exact version on purpose: astral-sh stopped publishing
       # floating major/minor tags at v8, so `@v9` does not resolve and would
       # fail the step. Bumps here must name a full version or a SHA.
-      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
         # Pinned rather than `latest` (Renovate bumps the input default).
         version: ${{ inputs.uv-version }}

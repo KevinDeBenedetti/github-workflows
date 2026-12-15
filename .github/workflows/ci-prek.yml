@@ -39,7 +39,7 @@ on:
         type: string
         required: false
         # renovate: datasource=github-releases depName=j178/prek
-        default: 0.5.12
+        default: 0.6.1
       cache:
         description: Cache the prek hook environments between runs, in the GitHub cache
         type: boolean
@@ -105,7 +105,7 @@ jobs:
 
       # Pinned by SHA: a mutable tag would be a supply-chain risk.
       - name: Run prek hooks
-        uses: j178/prek-action@7b101f8338a08d2bd6fdb3625e4e7692428763a3 # v3.1.1
+        uses: j178/prek-action@ffc18817213fd6a7359ef0c4a8f3bcbc1590bee2 # v3.1.2
         with:
           extra-args: ${{ inputs.extra-args }}
           prek-version: ${{ inputs.prek-version }}

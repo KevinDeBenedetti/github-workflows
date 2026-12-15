@@ -39,7 +39,7 @@
     "datasource": "github-releases",
     "package": "koalaman/shellcheck",
     "extractVersion": "^v(?<version>.+)$",
-    "version": "0.11.0",
+    "version": "0.12.0",
     "url": "https://github.com/koalaman/shellcheck/releases/download/v{v}/shellcheck-v{v}.linux.{a}.tar.xz",
     "arch": {
       "amd64": "x86_64",
@@ -91,7 +91,7 @@
   "claude-code": {
     "datasource": "npm",
     "package": "@anthropic-ai/claude-code",
-    "version": "2.1.332",
+    "version": "2.1.346",
     "url": "https://downloads.claude.ai/claude-code-releases/{v}/{a}/claude",
     "arch": {
       "amd64": "linux-x64",
@@ -127,7 +127,7 @@
     "datasource": "github-releases",
     "package": "aquasecurity/trivy",
     "extractVersion": "^v(?<version>.+)$",
-    "version": "0.76.2",
+    "version": "0.77.0",
     "url": "https://github.com/aquasecurity/trivy/releases/download/v{v}/trivy_{v}_Linux-{a}.tar.gz",
     "arch": {
       "amd64": "64bit",
@@ -145,7 +145,7 @@
     "datasource": "github-releases",
     "package": "helm/helm",
     "extractVersion": "^v(?<version>.+)$",
-    "version": "4.3.2",
+    "version": "4.3.3",
     "url": "https://get.helm.sh/helm-v{v}-linux-{a}.tar.gz",
     "arch": {
       "amd64": "amd64",
