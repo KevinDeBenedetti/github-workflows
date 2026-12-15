@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.58.2](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.58.1...v0.58.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **notify-release-reviewers:** ask a reviewer listed twice only once ([e990b8f](https://github.com/KevinDeBenedetti/github-workflows/commit/e990b8f0ab01ce234769e4d5233116ede5c3a139))
+
 ## [0.58.1](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.58.0...v0.58.1) (2026-12-12)
 
 
