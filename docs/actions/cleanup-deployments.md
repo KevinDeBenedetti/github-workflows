@@ -16,7 +16,7 @@ workflow runs it.
 permissions:
   deployments: write
 steps:
-  - uses: KevinDeBenedetti/github-workflows/.github/actions/cleanup-deployments@v0.58.2 # x-release-please-version
+  - uses: KevinDeBenedetti/github-workflows/.github/actions/cleanup-deployments@v0.59.0 # x-release-please-version
     with:
       dry-run: true
 ```

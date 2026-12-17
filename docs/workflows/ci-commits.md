@@ -16,7 +16,7 @@ installed passes here too.
 ```yaml
 jobs:
   commits:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-commits.yml@v0.58.2 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-commits.yml@v0.59.0 # x-release-please-version
     permissions:
       contents: read
     with:
