@@ -21,7 +21,7 @@ a pinned checksum.
 
 ```yaml
 steps:
-  - uses: KevinDeBenedetti/github-workflows/.github/actions/install-tool@v0.58.2 # x-release-please-version
+  - uses: KevinDeBenedetti/github-workflows/.github/actions/install-tool@v0.59.0 # x-release-please-version
     with:
       tool: shellcheck
 

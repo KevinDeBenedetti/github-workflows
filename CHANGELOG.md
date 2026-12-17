@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.59.0](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.58.2...v0.59.0) (2026-12-17)
+
+
+### Features
+
+* **ci-commits:** offer the commit-message check as a reusable workflow ([9c455b0](https://github.com/KevinDeBenedetti/github-workflows/commit/9c455b03e53f7493de5ba4dc49ef5cd1c5c222a0)), closes [#268](https://github.com/KevinDeBenedetti/github-workflows/issues/268)
+
 ## [0.58.2](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.58.1...v0.58.2) (2026-12-15)
 
 
