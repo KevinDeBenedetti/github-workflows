@@ -22,7 +22,7 @@
 #   ci-kubernetes — manifests, a chart and a kustomization validated (ci-kubernetes.yml) [push + PR]
 #   ci-terraform — validate, fmt, tflint and config scan on a fixture (ci-terraform.yml) [push + PR]
 #   ci-image     — test image built without a push (ci-docker.yml)      [push + PR]
-#   ci-commits   — Conventional Commits on every new commit             [push + PR]
+#   ci-commits   — Conventional Commits on every new commit (ci-commits.yml) [push + PR]
 #   security     — Gitleaks + OSV + dependency review + CodeQL (security.yml)  [push + PR]
 #   ci-gate      — single required check: all CI jobs above passed      [push + PR]
 #   pr-description — PR body written by Claude Code (pr-description.yml) [PR, outside the gate]
@@ -309,37 +309,15 @@ jobs:
 
   # ── CI — Commit messages ─────────────────────────────────────────────────────
   # Conventional Commits on every new commit (the same script as the prek
-  # commit-msg hook): change-base..HEAD, i.e. the PR's commits, the push's, or
-  # on a new or force-pushed branch the commits beyond its fork point with main.
-  # A run with no change base (a manual run) is left to the PR check.
+  # commit-msg hook), through the reusable workflow callers use:
+  # change-base..HEAD, i.e. the PR's commits, the push's, or on a new or
+  # force-pushed branch the commits beyond its fork point with main. A run with
+  # no change base (a manual run) is left to the PR check.
   ci-commits:
     name: CI — Commit messages
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    uses: ./.github/workflows/ci-commits.yml
     permissions:
       contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      # No fetch-base: a walk of base..HEAD needs the history in between,
-      # which fetch-depth 0 above provides.
-      - name: Change base (local action)
-        id: base
-        uses: ./.github/actions/change-base
-
-      - name: No change base
-        if: steps.base.outputs.mode == 'none'
-        run: echo "::notice::No change base for this run (a manual run, or a clone without the previous commit), so no commit message is checked here. The pull request check covers them."
-
-      - name: Conventional Commits (local action)
-        if: steps.base.outputs.mode != 'none'
-        uses: ./.github/actions/check-commit-msg
-        with:
-          range: ${{ steps.base.outputs.base }}..HEAD
 
   # ── PR description (Claude Code) ─────────────────────────────────────────────
   # Self-test of pr-description.yml, and the descriptions of this repo's own

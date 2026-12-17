@@ -98,6 +98,29 @@ Runs ShellCheck → actionlint → Bats.
 
 ---
 
+### Commit messages
+
+```yaml
+# .github/workflows/ci.yml
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  commits:
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-commits.yml@v0.58.2 # x-release-please-version
+    permissions:
+      contents: read
+```
+
+Checks that every new commit follows Conventional Commits, the messages release-please reads.
+→ [Full reference](workflows/ci-commits.md)
+
+---
+
 ### Kubernetes
 
 ```yaml
@@ -292,6 +315,7 @@ jobs:
 | `ci-terraform.yml`        | Terraform CI (validate, fmt, tflint, config scan)                                                                                      | [→](workflows/ci-terraform.md)        |
 | `ci-prometheus.yml`       | Prometheus CI (PromQL check + alert unit tests)                                                                                        | [→](workflows/ci-prometheus.md)       |
 | `ci-prek.yml`             | prek / pre-commit hooks run server-side (`prek run --all-files`)                                                                       | [→](workflows/ci-prek.md)             |
+| `ci-commits.yml`          | Conventional Commits on every new commit of a push or pull request                                                                     | [→](workflows/ci-commits.md)          |
 | `ci-docker.yml`           | Build a Docker image without pushing it, with a read-only token                                                                        | [→](workflows/ci-docker.md)           |
 | `cd-docker.yml`           | Build & push a Docker image to GHCR, for one or several platforms                                                                      | [→](workflows/cd-docker.md)           |
 | `cd-docs.yml`             | Verify the docs before the central docs site polls them                                                                                | [→](workflows/cd-docs.md)             |

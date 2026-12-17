@@ -62,6 +62,7 @@ Pass a workflow only the secrets it declares and grant the calling job only the 
 | `ci-terraform.yml` | Terraform CI (validate, fmt, tflint, config scan) | [→](docs/workflows/ci-terraform.md) |
 | `ci-prometheus.yml` | Prometheus CI (PromQL check + alert unit tests) | [→](docs/workflows/ci-prometheus.md) |
 | `ci-prek.yml` | prek / pre-commit hooks run server-side (`prek run --all-files`) | [→](docs/workflows/ci-prek.md) |
+| `ci-commits.yml` | Conventional Commits on every new commit of a push or pull request | [→](docs/workflows/ci-commits.md) |
 | `ci-docker.yml` | Build a Docker image without pushing it, with a read-only token | [→](docs/workflows/ci-docker.md) |
 | `cd-docker.yml` | Build & push a Docker image to GHCR, for one or several platforms | [→](docs/workflows/cd-docker.md) |
 | `cd-docs.yml` | Verify the docs before the central docs site polls them | [→](docs/workflows/cd-docs.md) |

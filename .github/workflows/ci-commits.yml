@@ -1,0 +1,66 @@
+name: CI — Commit messages
+
+# Conventional Commits on every new commit of a push or pull request, with the
+# rules of the check-commit-msg action (the same script backs its prek / pre-commit
+# commit-msg hook): the type set release-please reads, no `refactor`, a header
+# of at most 100 characters.
+#
+# The range is change-base..HEAD: a pull request's commits, a push's, or on a
+# new or force-pushed branch the commits beyond its fork point with the default
+# branch. A run with no change base (a manual or scheduled run, a force push to
+# the default branch) checks nothing and says so in a notice.
+#
+# Triggers: `push` and `pull_request`. Under `pull_request_target` the checkout
+# is the base branch, so base..HEAD is empty and nothing is checked.
+#
+# Caller requirements: none beyond `contents: read`.
+#
+on:
+  workflow_call:
+    inputs:
+      runner:
+        description: Runner labels as JSON — GitHub's (e.g. '"ubuntu-26.04"') or Ubicloud's (e.g. '"ubicloud-standard-2"')
+        type: string
+        required: false
+        default: '"ubuntu-26.04"'
+
+# Deny-all default: each job grants only the permissions it needs.
+permissions: {}
+
+# A pull request groups on its number, so its next push cancels its older run;
+# a push groups on its commit. Keyed on the branch, a push to main would cancel
+# the run of the push before it.
+concurrency:
+  group: ci-commits-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  commits:
+    name: Commit messages
+    runs-on: ${{ fromJson(inputs.runner) }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # No fetch-base: a walk of base..HEAD needs the history in between,
+      # which fetch-depth 0 above provides.
+      - name: Change base
+        id: base
+        uses: $/.github/actions/change-base
+
+      - name: No change base
+        if: steps.base.outputs.mode == 'none'
+        run: echo "::notice::No change base for this run (a manual or scheduled run, a force push to the default branch, or a clone without the previous commit), so no commit message is checked here. The push and pull request runs check them."
+
+      - name: Conventional Commits
+        if: steps.base.outputs.mode != 'none'
+        uses: $/.github/actions/check-commit-msg
+        with:
+          range: ${{ steps.base.outputs.base }}..HEAD
