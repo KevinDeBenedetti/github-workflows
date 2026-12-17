@@ -18,7 +18,7 @@ permissions:
   pull-requests: read
 
 steps:
-  - uses: KevinDeBenedetti/github-workflows/.github/actions/cleanup-runs@v0.59.0 # x-release-please-version
+  - uses: KevinDeBenedetti/github-workflows/.github/actions/cleanup-runs@8d9d5b29d1c8d9d56a01dc6a00fabb1fec8db4c6 # v0.59.0 # x-release-please-version
     with:
       keep-runs: 5
       artifacts-older-than-days: 3

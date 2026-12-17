@@ -13,7 +13,7 @@ Installs [promtool](https://prometheus.io/docs/prometheus/latest/command-line/pr
 
 ```yaml
 steps:
-  - uses: KevinDeBenedetti/github-workflows/.github/actions/setup-promtool@v0.59.0 # x-release-please-version
+  - uses: KevinDeBenedetti/github-workflows/.github/actions/setup-promtool@8d9d5b29d1c8d9d56a01dc6a00fabb1fec8db4c6 # v0.59.0 # x-release-please-version
     with:
       promtool-version: X.Y.Z    # no leading v
       yq-version: vX.Y.Z         # with the leading v

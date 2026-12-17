@@ -23,8 +23,8 @@ steps:
       fetch-depth: 0
       persist-credentials: false
 
-  - uses: KevinDeBenedetti/github-workflows/.github/actions/setup-claude-code@v0.59.0 # x-release-please-version
-  - uses: KevinDeBenedetti/github-workflows/.github/actions/pr-description@v0.59.0 # x-release-please-version
+  - uses: KevinDeBenedetti/github-workflows/.github/actions/setup-claude-code@8d9d5b29d1c8d9d56a01dc6a00fabb1fec8db4c6 # v0.59.0 # x-release-please-version
+  - uses: KevinDeBenedetti/github-workflows/.github/actions/pr-description@8d9d5b29d1c8d9d56a01dc6a00fabb1fec8db4c6 # v0.59.0 # x-release-please-version
     with:
       claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       model: opus

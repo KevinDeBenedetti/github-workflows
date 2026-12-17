@@ -17,7 +17,7 @@ steps:
     with:
       persist-credentials: false
 
-  - uses: KevinDeBenedetti/github-workflows/.github/actions/check-docs-external-links@v0.59.0 # x-release-please-version
+  - uses: KevinDeBenedetti/github-workflows/.github/actions/check-docs-external-links@8d9d5b29d1c8d9d56a01dc6a00fabb1fec8db4c6 # v0.59.0 # x-release-please-version
     with:
       docs-directory: docs # optional — defaults to docs
 ```

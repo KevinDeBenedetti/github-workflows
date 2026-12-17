@@ -12,7 +12,7 @@ by `pr-description.yml`.
 
 ```yaml
 steps:
-  - uses: KevinDeBenedetti/github-workflows/.github/actions/setup-claude-code@v0.59.0 # x-release-please-version
+  - uses: KevinDeBenedetti/github-workflows/.github/actions/setup-claude-code@8d9d5b29d1c8d9d56a01dc6a00fabb1fec8db4c6 # v0.59.0 # x-release-please-version
   - run: claude --version
 ```
 

@@ -15,7 +15,7 @@ fails on a built-in API a target Kubernetes version no longer serves, and valida
 steps:
   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-  - uses: KevinDeBenedetti/github-workflows/.github/actions/kubeconform@v0.59.0 # x-release-please-version
+  - uses: KevinDeBenedetti/github-workflows/.github/actions/kubeconform@8d9d5b29d1c8d9d56a01dc6a00fabb1fec8db4c6 # v0.59.0 # x-release-please-version
     with:
       paths: kubernetes/
 ```

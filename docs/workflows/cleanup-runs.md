@@ -25,7 +25,7 @@ permissions: {}
 
 jobs:
   cleanup:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/cleanup-runs.yml@v0.59.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/cleanup-runs.yml@8d9d5b29d1c8d9d56a01dc6a00fabb1fec8db4c6 # v0.59.0 # x-release-please-version
     permissions:
       actions: write
       pull-requests: read
@@ -45,12 +45,12 @@ A repository that publishes images can run both cleanups from one weekly file:
 ```yaml
 jobs:
   runs:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/cleanup-runs.yml@v0.59.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/cleanup-runs.yml@8d9d5b29d1c8d9d56a01dc6a00fabb1fec8db4c6 # v0.59.0 # x-release-please-version
     permissions:
       actions: write
       pull-requests: read
   images:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/cleanup-ghcr.yml@v0.59.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/cleanup-ghcr.yml@8d9d5b29d1c8d9d56a01dc6a00fabb1fec8db4c6 # v0.59.0 # x-release-please-version
     permissions:
       packages: write
 ```

@@ -13,7 +13,7 @@ uses it, and a workflow of your own can, to tag and label an image the same way.
 ```yaml
 steps:
   - id: image
-    uses: KevinDeBenedetti/github-workflows/.github/actions/image-tags@v0.59.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/actions/image-tags@8d9d5b29d1c8d9d56a01dc6a00fabb1fec8db4c6 # v0.59.0 # x-release-please-version
     with:
       version: v1.2.3
 

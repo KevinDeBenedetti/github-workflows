@@ -20,7 +20,7 @@ on:
 
 jobs:
   bot-guard:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/check-bot-commits.yml@v0.59.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/check-bot-commits.yml@8d9d5b29d1c8d9d56a01dc6a00fabb1fec8db4c6 # v0.59.0 # x-release-please-version
     permissions:
       contents: read
       pull-requests: read  # list the commits of the pull request
@@ -31,7 +31,7 @@ jobs:
 ```yaml
 jobs:
   bot-guard:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/check-bot-commits.yml@v0.59.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/check-bot-commits.yml@8d9d5b29d1c8d9d56a01dc6a00fabb1fec8db4c6 # v0.59.0 # x-release-please-version
     permissions:
       contents: read
       pull-requests: read  # list the commits of the pull request
@@ -44,7 +44,7 @@ jobs:
 ```yaml
 jobs:
   bot-guard:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/check-bot-commits.yml@v0.59.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/check-bot-commits.yml@8d9d5b29d1c8d9d56a01dc6a00fabb1fec8db4c6 # v0.59.0 # x-release-please-version
     permissions:
       contents: read
       pull-requests: read  # list the commits of the pull request

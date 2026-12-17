@@ -18,7 +18,7 @@ move are always those of the calling repository.
 ```yaml
 jobs:
   release:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/release.yml@v0.59.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/release.yml@8d9d5b29d1c8d9d56a01dc6a00fabb1fec8db4c6 # v0.59.0 # x-release-please-version
     permissions:
       contents: write
       issues: write
@@ -27,7 +27,7 @@ jobs:
   propagate:
     needs: [release]
     if: needs.release.outputs.released == 'true' && needs.release.outputs.prerelease != 'true'
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/propagate-release.yml@v0.59.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/propagate-release.yml@8d9d5b29d1c8d9d56a01dc6a00fabb1fec8db4c6 # v0.59.0 # x-release-please-version
     permissions:
       contents: read
     with:

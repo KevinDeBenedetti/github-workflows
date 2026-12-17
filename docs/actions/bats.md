@@ -15,7 +15,7 @@ steps:
     with:
       submodules: true  # required if using bats helpers (bats-support, bats-assert, etc.)
 
-  - uses: KevinDeBenedetti/github-workflows/.github/actions/bats@v0.59.0 # x-release-please-version
+  - uses: KevinDeBenedetti/github-workflows/.github/actions/bats@8d9d5b29d1c8d9d56a01dc6a00fabb1fec8db4c6 # v0.59.0 # x-release-please-version
     with:
       tests-dir: tests/
 ```

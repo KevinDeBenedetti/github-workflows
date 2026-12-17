@@ -21,8 +21,8 @@ steps:
       persist-credentials: false
 
   - id: base
-    uses: KevinDeBenedetti/github-workflows/.github/actions/change-base@v0.59.0 # x-release-please-version
-  - uses: KevinDeBenedetti/github-workflows/.github/actions/secret-scan@v0.59.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/actions/change-base@8d9d5b29d1c8d9d56a01dc6a00fabb1fec8db4c6 # v0.59.0 # x-release-please-version
+  - uses: KevinDeBenedetti/github-workflows/.github/actions/secret-scan@8d9d5b29d1c8d9d56a01dc6a00fabb1fec8db4c6 # v0.59.0 # x-release-please-version
     with:
       base: ${{ steps.base.outputs.base }}
 ```
