@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.60.0](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.59.0...v0.60.0) (2026-12-18)
+
+
+### Features
+
+* **security:** turn the deprecated run-node-audit off by default ([6af22a5](https://github.com/KevinDeBenedetti/github-workflows/commit/6af22a5117433528b3347a51d5fbe29c47215ba9)), closes [#272](https://github.com/KevinDeBenedetti/github-workflows/issues/272)
+
 ## [0.59.0](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.58.2...v0.59.0) (2026-12-17)
 
 
