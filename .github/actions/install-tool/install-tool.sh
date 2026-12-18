@@ -91,8 +91,17 @@ rm -rf "$WORK"
 mkdir -p "$WORK/out" "$INSTALL_DIR"
 
 if [ "$KIND" = git ]; then
-  git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$VERSION" "$SOURCE" "$WORK/src" \
-    || fail "could not clone $TOOL $VERSION from $SOURCE"
+  # Retried, as the downloads below are: one dropped connection to GitHub would
+  # fail the job. 5 attempts, 5 seconds apart, so a permanent error (a tag
+  # missing after a bump) fails about 20 seconds later. A failed clone can
+  # leave a partial directory, which the next clone would refuse.
+  attempt=1
+  until git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$VERSION" "$SOURCE" "$WORK/src"; do
+    [ "$attempt" -lt 5 ] || fail "could not clone $TOOL $VERSION from $SOURCE"
+    attempt=$((attempt + 1))
+    rm -rf "$WORK/src"
+    sleep 5
+  done
   if [ "$(git -C "$WORK/src" rev-parse HEAD)" != "$PIN" ]; then
     fail "$TOOL $VERSION is not at the pinned commit $PIN — after a version bump, run scripts/update-tool-checksums.py"
   fi
