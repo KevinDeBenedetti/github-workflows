@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.61.1](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.61.0...v0.61.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **install-tool:** retry the git clone of a tool like its downloads ([d2c3d2d](https://github.com/KevinDeBenedetti/github-workflows/commit/d2c3d2d381d585ae9f1cd2086b7acc40ca9e40e5)), closes [#276](https://github.com/KevinDeBenedetti/github-workflows/issues/276)
+
 ## [0.61.0](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.60.0...v0.61.0) (2026-12-18)
 
 
