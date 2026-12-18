@@ -1,6 +1,6 @@
 # A fake curl that plays the GitHub REST API for the Bats tests of the scripts
-# that call it (cleanup-runs, cleanup-deployments, propagate-release,
-# pr-description). Load it with `load helpers/fake-github`.
+# that call it (cleanup-runs, cleanup-deployments, pr-description). Load it
+# with `load helpers/fake-github`.
 #
 # fake_github PREFIX ROUTES
 #   Installs $BATS_TEST_TMPDIR/bin/curl; the test puts that directory first in

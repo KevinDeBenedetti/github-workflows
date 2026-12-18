@@ -13,7 +13,7 @@
 - Pull request descriptions written by Claude Code from the commits and the diff, on your Claude subscription
 - Scheduled GHCR cleanup that keeps releases and recent images, safe for multi-arch images and attestations
 - Scheduled workflow-run cleanup that keeps recent runs and the last runs of each workflow, clears deleted workflows from the Actions sidebar, and can delete old artifacts on their own, the runs kept included, to save Actions storage
-- Automated releases via release-please, and release propagation: each release opens a pull request in every consumer repository that moves its pins, merged once its checks pass
+- Automated releases via release-please; the callers' pins follow through Renovate's weekly pull request
 - Security scanning: dependency audit of every lockfile (OSV-Scanner), CodeQL, and secret detection
 - Pre-commit hooks via [prek](https://prek.j178.dev) for local validation
 
@@ -35,6 +35,8 @@ Reference any workflow from your caller workflow file.
 | Maximum reproducibility | Commit SHA | `ci-node.yml@abc1234` |
 
 > The snippets of the README and the docs are pinned to the latest release, and each release moves them. Never reference `@main`: a push to `main` would run in your repository at once (see [SECURITY.md](SECURITY.md)).
+>
+> With the shared preset [`KevinDeBenedetti/renovate-config`](https://github.com/KevinDeBenedetti/renovate-config), Renovate gives the `KevinDeBenedetti/github-workflows` pins a weekly pull request of their own (branch `renovate/github-workflows`), never automerged; a release needed sooner is ticked on the caller's Dependency Dashboard.
 >
 > The workflows reach the composite actions they use (`setup-node`, `shellcheck`, …) with `uses: $/…`, which GitHub resolves to the workflow's own commit: pinning a workflow to a tag or SHA pins the actions it runs too, and `@main` runs `@main`'s actions.
 >
@@ -68,7 +70,6 @@ Pass a workflow only the secrets it declares and grant the calling job only the 
 | `cd-docs.yml` | Verify the docs before the central docs site polls them | [→](docs/workflows/cd-docs.md) |
 | `cleanup-deployments.yml` | Scheduled cleanup of old deployment records, keeping the recent ones of each environment | [→](docs/workflows/cleanup-deployments.md) |
 | `release.yml` | Automated releases via release-please | [→](docs/workflows/release.md) |
-| `propagate-release.yml` | Release propagation: a pull request in each consumer repository moves its pins to the new release, merged once its checks pass | [→](docs/workflows/propagate-release.md) |
 | `renovate.yml` | Renovate run with a GitHub App's token, on a repository that extends the shared preset `KevinDeBenedetti/renovate-config` | [→](docs/workflows/renovate.md) |
 | `security.yml` | Secret scan + CodeQL SAST + dependency audit | [→](docs/workflows/security.md) |
 | `check-bot-commits.yml` | Guard PRs against bot-authored commits | [→](docs/workflows/check-bot-commits.md) |

@@ -40,14 +40,12 @@ on:
 | `ci-gate`        | push + PR       | —                                   | The ruleset's single required check: every job above succeeded                          |
 | `pr-description` | PR              | `./…/pr-description.yml` (local)    | Pull request description written by Claude Code, outside the gate                       |
 | `release`        | push to `main`  | `./…/release.yml` (local)           | release-please PR, tags and `v0.<minor>` alias, once `ci-gate` passed                   |
-| `propagate`      | after a release | `./…/propagate-release.yml` (local) | A pull request in each consumer repository that moves its pins to the release           |
 
 ## Notes
 
 - The CI jobs also run on the release-please PR and on the `chore(main): release` commit: the reusable workflows reach their actions with `uses: $/…`, so nothing points at a tag that does not exist yet. A PR opened by `GITHUB_TOKEN` waits for "Approve workflows to run".
 - `pr-description` is not in `ci-gate`'s needs: a missing `CLAUDE_CODE_OAUTH_TOKEN` secret or a model error never blocks a merge.
 - `release` uses a local ref: GitHub validates `with:` inputs against the referenced workflow at parse time, so a remote `@main` ref would reject inputs a branch adds to `release.yml` before they are merged.
-- `propagate` runs only when the `PROPAGATE_REPOSITORIES` variable is set, with the GitHub App of `RELEASE_APP_CLIENT_ID` and `RELEASE_APP_PRIVATE_KEY`; `propagate.yml` runs it by hand as a dry run. See [`propagate-release`](./propagate-release.md).
-- Dependency updates come from `dependencies.yml`, outside this pipeline: it runs Renovate every day through the reusable [`renovate`](./renovate.md) workflow, with a token of the same GitHub App, so its pull requests run CI like any other. `renovate.json`, on top of the shared preset `KevinDeBenedetti/renovate-config`, decides what is updated and when. A manual run is a dry run unless unticked.
+- Dependency updates come from `dependencies.yml`, outside this pipeline: it runs Renovate every day through the reusable [`renovate`](./renovate.md) workflow, with a token of the GitHub App of `RELEASE_APP_CLIENT_ID` and `RELEASE_APP_PRIVATE_KEY`, so its pull requests run CI like any other. `renovate.json`, on top of the shared preset `KevinDeBenedetti/renovate-config`, decides what is updated and when. A manual run is a dry run unless unticked.
 - A Renovate pull request that bumps a tool of `install-tool`'s `tools.json` gets its checksums from `tool-checksums.yml`, also outside this pipeline: one job runs `scripts/update-tool-checksums.py` with a read-only token, a second one commits `tools.json` to the branch through the API with a token of the same GitHub App (`contents: write` only), which starts CI again. It runs on `renovate/` branches of this repository only, never on a fork's pull request.
 - Docs are not pushed anywhere: the central docs site polls this repo on a schedule (see [`cd-docs.md`](./cd-docs.md)). `ci-docs` verifies them.
