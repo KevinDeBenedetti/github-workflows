@@ -19,7 +19,7 @@ Workflows are called with `workflow_call` and referenced from your own workflow 
 ```yaml
 jobs:
   ci:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/<name>.yml@v0.60.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/<name>.yml@v0.61.0 # x-release-please-version
 ```
 
 Pass a workflow only the secrets it declares (a `secrets:` block naming each one) and grant the calling job only the permissions its page lists — never `secrets: inherit`. A reusable workflow gets at most what its caller grants. See the [security policy](https://github.com/KevinDeBenedetti/github-workflows/blob/main/SECURITY.md).
@@ -48,7 +48,7 @@ on:
 
 jobs:
   ci:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-node.yml@v0.60.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-node.yml@v0.61.0 # x-release-please-version
 ```
 
 Auto-detects `pnpm`, `bun` or `npm` from your lockfile. Runs lint → typecheck → test → build.
@@ -69,7 +69,7 @@ on:
 
 jobs:
   ci:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-python.yml@v0.60.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-python.yml@v0.61.0 # x-release-please-version
 ```
 
 Uses `uv` and `ruff`. Runs lint → format check → test.
@@ -90,7 +90,7 @@ on:
 
 jobs:
   ci:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-shell.yml@v0.60.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-shell.yml@v0.61.0 # x-release-please-version
 ```
 
 Runs ShellCheck → actionlint → Bats.
@@ -111,7 +111,7 @@ on:
 
 jobs:
   commits:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-commits.yml@v0.60.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-commits.yml@v0.61.0 # x-release-please-version
     permissions:
       contents: read
 ```
@@ -126,7 +126,7 @@ Checks that every new commit follows Conventional Commits, the messages release-
 ```yaml
 jobs:
   ci:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-kubernetes.yml@v0.60.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-kubernetes.yml@v0.61.0 # x-release-please-version
     with:
       kubeconform-paths: kubernetes/
 ```
@@ -140,7 +140,7 @@ Validates Kubernetes manifests with kubeconform (CRDs-catalog enabled by default
 ```yaml
 jobs:
   ci:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-terraform.yml@v0.60.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-terraform.yml@v0.61.0 # x-release-please-version
     with:
       tf-dir: terraform
 ```
@@ -154,7 +154,7 @@ Runs `terraform validate` and `terraform fmt -check -diff`.
 ```yaml
 jobs:
   deploy:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/cd-docker.yml@v0.60.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/cd-docker.yml@v0.61.0 # x-release-please-version
     permissions:
       contents: read
       packages: write      # push the image to GHCR
@@ -179,7 +179,7 @@ public repos for `docs/` changes on a schedule, so no token, App or secret is ne
 ```yaml
 jobs:
   docs:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/cd-docs.yml@v0.60.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/cd-docs.yml@v0.61.0 # x-release-please-version
     with:
       docs-directory: docs
 ```
@@ -193,7 +193,7 @@ jobs:
 ```yaml
 jobs:
   release:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/release.yml@v0.60.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/release.yml@v0.61.0 # x-release-please-version
     # No token secret: release-please runs on GITHUB_TOKEN (enable "Allow
     # GitHub Actions to create and approve pull requests" in the repo settings).
     permissions:
@@ -212,7 +212,7 @@ Uses [release-please](https://github.com/googleapis/release-please). Automatical
 ```yaml
 jobs:
   security:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/security.yml@v0.60.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/security.yml@v0.61.0 # x-release-please-version
     permissions:
       security-events: write  # upload the Gitleaks and CodeQL results to code scanning
       actions: read           # code scanning reads the workflow run metadata
@@ -237,7 +237,7 @@ on:
 
 jobs:
   describe:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/pr-description.yml@v0.60.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/pr-description.yml@v0.61.0 # x-release-please-version
     permissions:
       contents: read
       pull-requests: write
@@ -262,7 +262,7 @@ on:
 
 jobs:
   cleanup:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/cleanup-ghcr.yml@v0.60.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/cleanup-ghcr.yml@v0.61.0 # x-release-please-version
     permissions:
       packages: write
     with:
@@ -290,7 +290,7 @@ on:
 
 jobs:
   cleanup:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/cleanup-runs.yml@v0.60.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/cleanup-runs.yml@v0.61.0 # x-release-please-version
     permissions:
       actions: write
       pull-requests: read
@@ -336,7 +336,7 @@ Actions can be used individually inside your own workflow steps:
 
 ```yaml
 steps:
-  - uses: KevinDeBenedetti/github-workflows/.github/actions/setup-node@v0.60.0 # x-release-please-version
+  - uses: KevinDeBenedetti/github-workflows/.github/actions/setup-node@v0.61.0 # x-release-please-version
     with:
       node-version: '24'
 ```

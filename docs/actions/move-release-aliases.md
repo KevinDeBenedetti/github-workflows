@@ -19,7 +19,7 @@ steps:
     with:
       persist-credentials: false
 
-  - uses: KevinDeBenedetti/github-workflows/.github/actions/move-release-aliases@v0.60.0 # x-release-please-version
+  - uses: KevinDeBenedetti/github-workflows/.github/actions/move-release-aliases@v0.61.0 # x-release-please-version
     with:
       tag: v1.2.3
 ```
