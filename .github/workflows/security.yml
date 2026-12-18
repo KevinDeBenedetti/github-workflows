@@ -20,7 +20,7 @@ on:
         description: Deprecated, use run-osv-scan. Run pnpm audit on Node.js apps
         type: boolean
         required: false
-        default: true
+        default: false
       node-working-directory:
         description: Deprecated, see run-node-audit. Path to Node.js app
         type: string
@@ -144,7 +144,7 @@ jobs:
 
     steps:
       - name: Deprecated input
-        run: echo "::warning title=Deprecated input::run-node-audit is deprecated, set run-osv-scan to true and run-node-audit to false. The per-ecosystem audits leave security.yml in the next breaking release."
+        run: echo "::warning title=Deprecated input::run-node-audit is deprecated, set run-osv-scan to true and drop run-node-audit. The per-ecosystem audits leave security.yml in the next breaking release."
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -184,7 +184,7 @@ jobs:
 
     steps:
       - name: Deprecated input
-        run: echo "::warning title=Deprecated input::run-python-audit is deprecated, set run-osv-scan to true and run-python-audit to false. The per-ecosystem audits leave security.yml in the next breaking release."
+        run: echo "::warning title=Deprecated input::run-python-audit is deprecated, set run-osv-scan to true and drop run-python-audit. The per-ecosystem audits leave security.yml in the next breaking release."
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -100,4 +100,3 @@ jobs:
     uses: KevinDeBenedetti/github-workflows/.github/workflows/security.yml@v0.59.0 # x-release-please-version
     with:
       run-osv-scan: true
-      run-node-audit: false
