@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.61.0](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.60.0...v0.61.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* **propagate-release:** the reusable workflow propagate-release.yml and the propagate-release action are removed; no caller outside this repository used them. Pins move through Renovate: the shared preset KevinDeBenedetti/renovate-config opens a weekly pull request of the github-workflows pins.
+
+### Miscellaneous Chores
+
+* **propagate-release:** remove the release propagation ([3d29c1f](https://github.com/KevinDeBenedetti/github-workflows/commit/3d29c1f321cf9433e2612d3f9984a32cf5e5b33f)), closes [#250](https://github.com/KevinDeBenedetti/github-workflows/issues/250)
+
 ## [0.60.0](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.59.0...v0.60.0) (2026-12-18)
 
 
