@@ -18,7 +18,7 @@ steps:
     with:
       persist-credentials: false
 
-  - uses: KevinDeBenedetti/github-workflows/.github/actions/osv-scan@v0.59.0 # x-release-please-version
+  - uses: KevinDeBenedetti/github-workflows/.github/actions/osv-scan@v0.60.0 # x-release-please-version
 ```
 
 ## Inputs

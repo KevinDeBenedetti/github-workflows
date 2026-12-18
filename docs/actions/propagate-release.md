@@ -24,7 +24,7 @@ steps:
       permission-contents: write
       permission-pull-requests: write
       permission-workflows: write
-  - uses: KevinDeBenedetti/github-workflows/.github/actions/propagate-release@v0.59.0 # x-release-please-version
+  - uses: KevinDeBenedetti/github-workflows/.github/actions/propagate-release@v0.60.0 # x-release-please-version
     with:
       repositories: |
         web-app:dev
