@@ -23,7 +23,7 @@ permissions: {}
 
 jobs:
   cleanup:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/cleanup-ghcr.yml@v0.61.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/cleanup-ghcr.yml@v0.61.1 # x-release-please-version
     permissions:
       packages: write
     with:
