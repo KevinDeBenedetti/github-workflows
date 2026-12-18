@@ -259,8 +259,6 @@ jobs:
       # This repository has no lockfile: the OSV job proves the scanner's
       # install and run, and reports that nothing was found to audit.
       run-osv-scan: true
-      run-node-audit: false
-      run-python-audit: false
       run-secret-scan: true
       # SAST on every PR and push: CodeQL for the workflows and composite
       # actions themselves (`actions`) and the helper scripts (`python`).
