@@ -1,8 +1,9 @@
 #!/usr/bin/env bats
 # Tests for .github/actions/install-tool/install-tool.sh, with a manifest whose
 # assets are local files (file:// URLs): curl, sha256sum and tar are the real
-# ones. uname is a fake that answers the architecture under test, and git a
-# fake that copies a directory and answers the commit recorded in it.
+# ones. uname is a fake that answers the architecture under test, git a fake
+# that copies a directory and answers the commit recorded in it, and sleep a
+# fake that only logs its argument.
 
 SCRIPT="$BATS_TEST_DIRNAME/../.github/actions/install-tool/install-tool.sh"
 REAL_MANIFEST="$BATS_TEST_DIRNAME/../.github/actions/install-tool/tools.json"
@@ -23,14 +24,25 @@ setup() {
   mkdir -p "$RUNNER_TEMP" bin dist
   : > "$GITHUB_PATH"
   printf '#!/bin/sh\necho "$MACHINE"\n' > bin/uname
-  # git clone … SOURCE DEST copies SOURCE; git -C DIR rev-parse HEAD prints
-  # the commit recorded in DIR/HEAD-COMMIT.
+  # git clone … SOURCE DEST copies SOURCE, unless clone-failures holds a
+  # count above 0: that clone then leaves a partial DEST, as a dropped
+  # connection does, and fails. git -C DIR rev-parse HEAD prints the commit
+  # recorded in DIR/HEAD-COMMIT.
+  export CLONE_FAILURES="$BATS_TEST_TMPDIR/clone-failures"
+  echo 0 > "$CLONE_FAILURES"
   cat > bin/git << 'SH'
 #!/bin/sh
 echo "$*" >> "$GIT_LOG"
 case " $* " in
   *" clone "*)
     for last; do prev="${dest:-}"; dest="$last"; done
+    left=$(cat "$CLONE_FAILURES")
+    if [ "$left" -gt 0 ]; then
+      echo $((left - 1)) > "$CLONE_FAILURES"
+      mkdir -p "$dest" && touch "$dest/partial"
+      echo "fatal: unable to access the repository" >&2
+      exit 128
+    fi
     cp -R "$prev" "$dest"
     ;;
   *" rev-parse HEAD "*)
@@ -39,7 +51,8 @@ case " $* " in
   *) echo "fake git: unexpected $*" >&2; exit 1 ;;
 esac
 SH
-  chmod +x bin/uname bin/git
+  printf '#!/bin/sh\necho "$1" >> "%s/sleep.log"\n' "$BATS_TEST_TMPDIR" > bin/sleep
+  chmod +x bin/uname bin/git bin/sleep
   PATH="$BATS_TEST_TMPDIR/bin:$PATH"
 
   # One asset per extraction kind and architecture.
@@ -175,6 +188,26 @@ on_path() { PATH="$(paste -sd: "$GITHUB_PATH"):$PATH" "$1"; }
   # A second install in the same job works too.
   TOOL=gittool run bash "$SCRIPT"
   [ "$status" -eq 0 ]
+}
+
+@test "a clone that fails is retried, 5 seconds apart, from a clean directory" {
+  echo 2 > "$CLONE_FAILURES"
+  TOOL=gittool run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [ "$(grep -c ' clone ' "$GIT_LOG")" -eq 3 ]
+  [ "$(cat sleep.log)" = "$(printf '5\n5')" ]
+  [ "$(on_path gittool)" = "gittool runs" ]
+}
+
+@test "a clone that keeps failing gives up after 5 attempts and installs nothing" {
+  echo 99 > "$CLONE_FAILURES"
+  TOOL=gittool run bash "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [ "$(grep -c ' clone ' "$GIT_LOG")" -eq 5 ]
+  [ "$(grep -c . sleep.log)" -eq 4 ]
+  [[ "$output" == *"::error::could not clone gittool v2.0.0 from $PWD/lib"* ]]
+  [ ! -e "$RUNNER_TEMP/gittool/bin/gittool" ]
+  [ ! -s "$GITHUB_PATH" ]
 }
 
 @test "arm64 gets its own asset and its own pin" {

@@ -41,8 +41,9 @@ steps:
 3. Take the program out of its archive into `$RUNNER_TEMP/<tool>`
 4. Add that directory to `PATH`
 
-Bats is a git install instead: its release tag is cloned, the clone is checked
-against the pinned commit, and its own installer runs.
+Bats is a git install instead: its release tag is cloned (up to 5 attempts, 5
+seconds apart), the clone is checked against the pinned commit, and its own
+installer runs.
 
 ## Notes
 
