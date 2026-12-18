@@ -58,9 +58,9 @@ a public repository, so the App token minted for the calling repository can read
 Its README lists what it sets: Renovate's best practices, the Monday-morning window in
 Paris time, a 3-day release age, OSV security updates, prek hook revs, every update
 (majors included, security fixes aside) in one weekly pull request, labels, majors
-of data-owning images held for approval, and `KevinDeBenedetti/github-workflows` left
-to [`propagate-release`](./propagate-release.md). Without a tag, Renovate reads it from
-its `main` branch.
+of data-owning images held for approval, and the `KevinDeBenedetti/github-workflows` pins
+in a weekly pull request of their own, never automerged. Without a tag, Renovate reads
+it from its `main` branch.
 
 The repository's `renovate.json` adds what is its own: the base branch, groups, commit
 types. Its `packageRules` come after the preset's, so they win: a `groupName` there
@@ -85,8 +85,8 @@ get one on Docker Hub only. For an image of another registry, such as
    token is refused, with "The permissions requested are not granted to this
    installation". After adding a permission to the App, accept it on the installation.
 2. In the repository, the App's client ID as a variable and its private key as a
-   secret. The usage above takes those of the App of
-   [`propagate-release`](./propagate-release.md).
+   secret. The usage above takes them from `RELEASE_APP_CLIENT_ID` and
+   `RELEASE_APP_PRIVATE_KEY`.
 3. The `renovate.json` above, on the default branch: Renovate reads its config from
    there only. A repository without one is skipped, with no onboarding pull request.
 4. A manual run, a dry run by default in the usage above: its log lists the updates

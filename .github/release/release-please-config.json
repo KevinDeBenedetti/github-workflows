@@ -138,10 +138,6 @@
         },
         {
           "type": "generic",
-          "path": "docs/actions/propagate-release.md"
-        },
-        {
-          "type": "generic",
           "path": "docs/actions/secret-scan.md"
         },
         {
@@ -239,10 +235,6 @@
         {
           "type": "generic",
           "path": "docs/workflows/pr-description.md"
-        },
-        {
-          "type": "generic",
-          "path": "docs/workflows/propagate-release.md"
         },
         {
           "type": "generic",

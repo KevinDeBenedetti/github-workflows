@@ -104,10 +104,9 @@ pbpaste | scripts/set-secret.sh CLAUDE_CODE_OAUTH_TOKEN repo-a repo-b <owner>/re
 
 The value is read from stdin and never shown; without a pipe, the script asks for
 it at a prompt that does not echo. A bare name is a repository of the owner of the
-clone. With no repository, the script takes the clone's own repository and each
-one listed in its `PROPAGATE_REPOSITORIES` variable. It prints one line per
-repository and exits 1 when one failed. On Linux, replace `pbpaste` with
-`wl-paste` or `xclip -o -selection clipboard`.
+clone. With no repository, the script sets the clone's own repository only. It
+prints one line per repository and exits 1 when one failed. On Linux, replace
+`pbpaste` with `wl-paste` or `xclip -o -selection clipboard`.
 
 The ref in the caller decides when a change made here reaches a repository. A
 caller on `@main` picks it up at once. A caller pinned to a tag or a commit SHA

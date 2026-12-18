@@ -1,9 +1,9 @@
 # shellcheck shell=bash
 # GitHub REST helpers, sourced by check-bot-commits.sh, cleanup-deployments.sh,
-# cleanup-runs.sh, propagate-release.sh and update-body.sh. No action relies on
-# another action's folder, so each of those folders holds this same file: edit
-# one copy, then copy it over the others; scripts/check-workflow-consistency.py
-# fails while they differ.
+# cleanup-runs.sh and update-body.sh. No action relies on another action's
+# folder, so each of those folders holds this same file: edit one copy, then
+# copy it over the others; scripts/check-workflow-consistency.py fails while
+# they differ.
 #
 # The token travels in a header file, never on a command line, and only over
 # TLS: check the API root with api_root_url before the first request.

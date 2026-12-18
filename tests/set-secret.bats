@@ -8,18 +8,13 @@ setup() {
   mkdir -p bin stub
   export STUB="$BATS_TEST_TMPDIR/stub"
   # The fake logs each call on one line of gh.log, and what `secret set` read
-  # on stdin in stub/value-<owner>-<repo>. stub/variable is the
-  # PROPAGATE_REPOSITORIES variable, absent as gh reports it; stub/variable-error
-  # makes `variable get` fail with its text; a stub/fail-<owner>-<repo> file
-  # fails that repository's `secret set`.
+  # on stdin in stub/value-<owner>-<repo>; a stub/fail-<owner>-<repo> file
+  # fails that repository's `secret set`. Any other call is unexpected.
   cat > bin/gh << 'SH'
 #!/usr/bin/env bash
 echo "$*" >> "$STUB/gh.log"
 case "$1 $2" in
   "repo view") echo me/hub ;;
-  "variable get")
-    [ ! -f "$STUB/variable-error" ] || { cat "$STUB/variable-error" >&2; exit 1; }
-    cat "$STUB/variable" 2> /dev/null || { echo "variable $3 was not found" >&2; exit 1; } ;;
   "secret set")
     slug="${5//\//-}"
     cat > "$STUB/value-$slug"
@@ -51,21 +46,11 @@ sets() { grep '^secret set' "$STUB/gh.log" || true; }
   [ "$(grep -c s3cret "$STUB/gh.log")" -eq 0 ]
 }
 
-@test "with no repository, this one and those of PROPAGATE_REPOSITORIES, branches dropped" {
-  printf '%s\n' 'app:dev' '' 'other/infra' ' site ' > "$STUB/variable"
-  run bash "$SCRIPT" MY_TOKEN <<< 's3cret'
-  [ "$status" -eq 0 ]
-  [ "$(sets)" = "$(printf '%s\n' \
-    'secret set MY_TOKEN --repo me/hub' \
-    'secret set MY_TOKEN --repo me/app' \
-    'secret set MY_TOKEN --repo other/infra' \
-    'secret set MY_TOKEN --repo me/site')" ]
-}
-
-@test "with no repository and no variable, this repository only" {
+@test "with no repository, this repository only, and no variable is read" {
   run bash "$SCRIPT" MY_TOKEN <<< 's3cret'
   [ "$status" -eq 0 ]
   [ "$(sets)" = 'secret set MY_TOKEN --repo me/hub' ]
+  [ "$(grep -c '^variable' "$STUB/gh.log")" -eq 0 ]
 }
 
 @test "an empty value is refused before any repository is touched" {
@@ -94,31 +79,4 @@ sets() { grep '^secret set' "$STUB/gh.log" || true; }
   run bash "$SCRIPT"
   [ "$status" -eq 2 ]
   [ ! -f "$STUB/gh.log" ] || [ -z "$(sets)" ]
-}
-
-@test "PROPAGATE_REPOSITORIES written comma-separated reaches every repository" {
-  printf 'app:main, site\ntools\n' > "$STUB/variable"
-  run bash "$SCRIPT" MY_TOKEN <<< 's3cret'
-  [ "$status" -eq 0 ]
-  [ "$(sets)" = "$(printf '%s\n' \
-    'secret set MY_TOKEN --repo me/hub' \
-    'secret set MY_TOKEN --repo me/app' \
-    'secret set MY_TOKEN --repo me/site' \
-    'secret set MY_TOKEN --repo me/tools')" ]
-}
-
-@test "an entry of PROPAGATE_REPOSITORIES that is not a repository is refused before any is touched" {
-  printf 'app\n--help\n' > "$STUB/variable"
-  run bash "$SCRIPT" MY_TOKEN <<< 's3cret'
-  [ "$status" -eq 2 ]
-  [[ "$output" == *"'--help' is not a repository"* ]]
-  [ -z "$(sets)" ]
-}
-
-@test "PROPAGATE_REPOSITORIES that cannot be read stops before any secret is set" {
-  echo 'HTTP 403: Resource not accessible by personal access token' > "$STUB/variable-error"
-  run bash "$SCRIPT" MY_TOKEN <<< 's3cret'
-  [ "$status" -eq 1 ]
-  [[ "$output" == *"could not read PROPAGATE_REPOSITORIES: HTTP 403: Resource not accessible"* ]]
-  [ -z "$(sets)" ]
 }

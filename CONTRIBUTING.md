@@ -34,9 +34,7 @@ uvx zizmor==<version> --persona pedantic --config .github/zizmor.yml .
 A workflow or an action enters this repository once two repositories need it;
 until then it stays in the caller. A reusable workflow nothing outside this
 repository calls any more is removed, with the actions, tests, docs page,
-example and README row only it uses, as a breaking change. The one exception
-is `propagate-release.yml`, which this repository's own `ci-cd.yml` and
-`propagate.yml` share.
+example and README row only it uses, as a breaking change.
 
 To list the callers of a workflow across an account, private repositories
 included:
@@ -63,7 +61,7 @@ gh search code "KevinDeBenedetti/github-workflows/.github/workflows/<name>.yml" 
 4. **Tests:** a new or changed script ships with its Bats tests in `tests/`
    (`bats tests/`). A script that calls the GitHub API is tested against the
    fake curl of `tests/helpers/fake-github.bash`. The check-bot-commits,
-   cleanup-deployments, cleanup-runs, propagate-release and pr-description
+   cleanup-deployments, cleanup-runs and pr-description
    (`update-body.sh`) scripts send their
    requests through the `github-api.sh` of their action folder. No action relies on another action's folder, so the same
    file sits in each one that needs it: edit one copy and copy it over the others
@@ -102,12 +100,14 @@ the OSV scan, dependency review and CodeQL).
 ## Releases
 
 release-please keeps a release pull request open on `main`; merging it tags the
-release, and `ci-cd.yml` then opens a pull request in every consumer
-repository, each of which runs that repository's whole CI.
+release. Renovate then moves the callers' pins: the shared preset
+`KevinDeBenedetti/renovate-config` gives them a weekly pull request of their
+own in each caller (branch `renovate/github-workflows`), never automerged, which
+runs that repository's whole CI.
 
-- **Cadence:** merge the release pull request once a week, so consumers get
-  one propagation pull request a week. Merge it earlier only for a fix a
-  caller waits for.
+- **Cadence:** merge the release pull request once a week: Renovate moves the
+  callers' pins once a week anyway. Merge it earlier only for a fix a caller
+  waits for, then tick its update on that caller's Dependency Dashboard.
 - **Before 1.0:** a breaking change ships as a minor, so `ci-cd.yml` passes
   `pre-major-alias: minor` and only `v0.<minor>` moves.
 - **1.0.0:** the interface is declared stable once the last 0.x removals have

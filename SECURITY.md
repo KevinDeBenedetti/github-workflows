@@ -18,7 +18,8 @@ new version; the advisory is published once callers have had time to update.
 
 Only the latest release receives fixes. Pin a release (`@vX.Y.Z`) or a commit
 SHA, and let Renovate or Dependabot move you forward — see the pinning
-strategy in the [README](README.md).
+strategy in the [README](README.md), which says how the shared Renovate preset
+moves these pins.
 
 ## Using these workflows safely
 
