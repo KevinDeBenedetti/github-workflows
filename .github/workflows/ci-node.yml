@@ -65,16 +65,6 @@ on:
         type: string
         required: false
         default: build
-      run-link-check:
-        description: Deprecated, use ci-docs.yml. Check markdown files for broken relative links before building (offline, no HTTP requests)
-        type: boolean
-        required: false
-        default: false
-      link-check-paths:
-        description: Deprecated, use ci-docs.yml. Space-separated paths or directories of markdown files to check
-        type: string
-        required: false
-        default: 'docs/'
       runner:
         description: Runner labels as JSON — GitHub's (e.g. '"ubuntu-26.04"') or Ubicloud's (e.g. '"ubicloud-standard-2"')
         type: string
@@ -152,20 +142,6 @@ jobs:
         # TEST_CMD is "pnpm test", "npm test --" or "bun run test" with
         # test-args (setup-node): word-split on purpose.
         run: $TEST_CMD
-
-      - name: Deprecated input
-        if: inputs.run-link-check
-        run: echo "::warning title=Deprecated input::The link check of ci-node.yml (run-link-check, link-check-paths) moves to ci-docs.yml and leaves ci-node.yml in the next breaking release."
-
-      - name: Check markdown links
-        if: inputs.run-link-check
-        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
-        with:
-          args: --offline --no-progress ${{ inputs.link-check-paths }}
-          fail: true
-          # Markdown without a single link is not an error: lychee-action fails
-          # on "no links found" by default, which ci-shell.yml opts out of too.
-          failIfEmpty: false
 
       # Next.js keeps an incremental compiler cache in .next/cache. Deps are
       # already cached by setup-node; this restores the build cache so unchanged

@@ -30,21 +30,6 @@ jobs:
 | `docs-directory`       | string  | `docs`                                        | Docs folder in the calling repo, verified by the `verify` job; a folder that does not exist fails it                                  |
 | `check-external-links` | boolean | `true`                                        | Also check the `http(s)` links of the Markdown files the push changed (lychee)                                                        |
 | `runner`               | string  | `'"ubuntu-26.04"'`                            | Runner labels as JSON: GitHub's or Ubicloud's, e.g. `'"ubicloud-standard-2"'`                                                         |
-| `client-id`            | string  | `''`                                          | **Deprecated, leave empty.** When set, the legacy `docs-updated` dispatch is also sent, with a "Deprecated input" warning (see below) |
-| `target-repo`          | string  | `KevinDeBenedetti/kevindebenedetti.github.io` | **Deprecated.** Legacy dispatch only: repository that receives the event                                                              |
-| `target-directory`     | string  | _(calling repo name)_                         | **Deprecated.** Legacy dispatch only: logical name sent in the payload                                                                |
-
-## Outputs
-
-| Output        | Description                                                                                   |
-| ------------- | --------------------------------------------------------------------------------------------- |
-| `docs-synced` | **Deprecated.** `"true"` when the legacy `docs-updated` event was dispatched; empty otherwise |
-
-## Secrets
-
-| Secret            | Required | Description                                                              |
-| ----------------- | -------- | ------------------------------------------------------------------------ |
-| `APP_PRIVATE_KEY` | ❌        | **Deprecated.** Legacy dispatch only: private key of the `client-id` App |
 
 ## How it works
 
@@ -60,12 +45,11 @@ jobs:
 
 ## Migrating from the dispatch
 
-Callers that still pass `client-id` / `APP_PRIVATE_KEY` keep working for now: the `dispatch` job
-prints a "Deprecated input" warning, then mints an App token and sends the old
-`repository_dispatch` event. The push-based sync (`client-id`, `target-repo`, `target-directory`,
-`APP_PRIVATE_KEY` and `docs-synced`) leaves this workflow in the release before `1.0.0`. To drop the App, remove
-both from the caller, then delete the `DOCS_APP_CLIENT_ID` variable and `DOCS_APP_PRIVATE_KEY`
-secret:
+The push-based sync is removed: the inputs `client-id`, `target-repo` and `target-directory`, the
+secret `APP_PRIVATE_KEY` and the output `docs-synced`. A caller that still passes one of the inputs
+or the secret is refused by GitHub when the run starts (an unexpected input, or an undefined
+secret), and a job that reads `docs-synced` gets an empty value. Drop them from the caller, then
+delete the `DOCS_APP_CLIENT_ID` variable and `DOCS_APP_PRIVATE_KEY` secret:
 
 ```diff
    docs:

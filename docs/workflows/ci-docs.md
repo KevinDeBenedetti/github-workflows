@@ -51,4 +51,4 @@ jobs:
 - `vitepress-check` uses the [`check-vitepress-md`](../actions/check-vitepress-md.md) action — guards against <code v-pre>{{ }}</code> interpolations that crash the VitePress SSR build (see [cd-docs](./cd-docs.md)).
 - No job needs a secret: the checkouts take no submodule.
 - Every job is cut off after 15 minutes.
-- [`ci-shell`](./ci-shell.md) and [`ci-node`](./ci-node.md) carried these checks before. Their inputs of the same names still work, with a warning, until the next breaking release: move the `with:` keys to a call of this workflow.
+- [`ci-shell`](./ci-shell.md) and [`ci-node`](./ci-node.md) carried these checks before, under inputs of the same names, which are removed: move the `with:` keys to a call of this workflow.

@@ -4,9 +4,9 @@ title: CI — Terraform
 
 # CI — Terraform
 
-Runs **terraform validate** and **terraform fmt -check** against a Terraform root module,
-and on request **tflint** and a **configuration scan**. Initializes with no backend and
-caches providers between runs.
+Runs **terraform validate**, **terraform fmt -check** and **tflint** against a Terraform root
+module, and on request a **configuration scan**. Initializes with no backend and caches
+providers between runs.
 
 ## Usage
 
@@ -27,7 +27,7 @@ jobs:
 | ------------------- | ------- | -------------------- | ------------------------------------------------------------ |
 | `run-validate`      | boolean | `true`               | Run `terraform validate` (requires init)                     |
 | `run-fmt-check`     | boolean | `true`               | Run `terraform fmt -check -diff` to enforce formatting       |
-| `run-tflint`        | boolean | `false`              | Lint the module with tflint (reads the module's `.tflint.hcl`). Off by default for now, on by default in a later release |
+| `run-tflint`        | boolean | `true`               | Lint the module with tflint (reads the module's `.tflint.hcl`); a finding fails the job |
 | `run-config-scan`   | boolean | `false`              | Scan the module for misconfigurations with Trivy, as annotations |
 | `config-scan-fail-on` | string | `high`             | Lowest severity that fails the scan: `low`, `medium`, `high` or `critical` |
 | `tf-dir`            | string  | `terraform`          | Path to the Terraform root module directory                  |
@@ -39,7 +39,7 @@ jobs:
 | Job           | Condition               |
 | ------------- | ----------------------- |
 | `terraform`   | always                  |
-| `tflint`      | `run-tflint: true`      |
+| `tflint`      | `run-tflint: true` (default) |
 | `config-scan` | `run-config-scan: true` |
 
 ## Steps of the `terraform` job
@@ -53,7 +53,7 @@ jobs:
 
 ## Notes
 
-- `tflint` uses the [`tflint`](../actions/tflint.md) action: deprecated syntax, unused declarations and, with the plugins of the module's `.tflint.hcl`, provider-specific mistakes.
+- `tflint` uses the [`tflint`](../actions/tflint.md) action: deprecated syntax, unused declarations and, with the plugins of the module's `.tflint.hcl`, provider-specific mistakes. It runs by default: a module with tflint findings fails until they are fixed, silenced in `.tflint.hcl`, or the caller sets `run-tflint: false`.
 - `config-scan` uses the [`config-scan`](../actions/config-scan.md) action: each insecure resource is an error annotation on its file and line. It uploads no SARIF: a job declaring `security-events: write` would force every caller to grant it.
 - Neither job runs `terraform init` or needs the backend's credentials. A `terraform plan` on the pull request is out of scope: it needs them.
 - All steps of the `terraform` job run in `tf-dir` via `defaults.run.working-directory`.

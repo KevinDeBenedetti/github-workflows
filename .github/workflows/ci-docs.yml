@@ -1,8 +1,7 @@
 # Checks a repository's Markdown docs: relative links (offline), links that
 # escape the docs folder, the external links of the pages a change touches, and
 # the Vue interpolations that break a VitePress build. Each check is a job with
-# its own switch. ci-shell.yml and ci-node.yml carried these checks before: the
-# inputs they still declare for them are deprecated.
+# its own switch.
 name: CI — Docs
 
 on:

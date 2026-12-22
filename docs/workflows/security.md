@@ -18,7 +18,6 @@ jobs:
       actions: read           # code scanning reads the workflow run metadata
       contents: read
     with:
-      run-osv-scan: true
       run-codeql: true
       codeql-languages: '["javascript-typescript"]'
 ```
@@ -27,11 +26,7 @@ jobs:
 
 | Input                      | Type    | Default                         | Description                                                                 |
 | -------------------------- | ------- | ------------------------------- | --------------------------------------------------------------------------- |
-| `run-osv-scan`             | boolean | `false`                         | Audit the dependencies of every lockfile of the checkout with [OSV-Scanner](https://github.com/google/osv-scanner) |
-| `run-node-audit`           | boolean | `false`                         | **Deprecated**, use `run-osv-scan`. Run `pnpm audit --audit-level=high`     |
-| `node-working-directory`   | string  | `'.'`                           | **Deprecated** with `run-node-audit`. Path to the Node.js app               |
-| `run-python-audit`         | boolean | `false`                         | **Deprecated**, use `run-osv-scan`. Run `pip-audit` on the locked dependencies (`uv export` → `uvx pip-audit`)  |
-| `python-working-directory` | string  | `'.'`                           | **Deprecated** with `run-python-audit`. Path to the Python app              |
+| `run-osv-scan`             | boolean | `true`                          | Audit the dependencies of every lockfile of the checkout with [OSV-Scanner](https://github.com/google/osv-scanner) |
 | `run-secret-scan`          | boolean | `true`                          | Run [Gitleaks](https://github.com/gitleaks/gitleaks) secret scanning        |
 | `secret-scan-fetch-depth`  | number  | `0`                             | Clone depth for the secret scan (`0` = full history)                        |
 | `secret-scan-ignore-inline-allow` | boolean | `false`                  | Ignore inline `gitleaks:allow` comments                                     |
@@ -46,9 +41,7 @@ jobs:
 
 | Job            | Condition                                |
 | -------------- | ---------------------------------------- |
-| `osv-scan`     | `run-osv-scan: true`                     |
-| `audit-node`   | `run-node-audit: true` (deprecated)      |
-| `audit-python` | `run-python-audit: true` (deprecated)    |
+| `osv-scan`     | `run-osv-scan: true` (default)           |
 | `secret-scan`  | `run-secret-scan: true`                  |
 | `codeql`       | `run-codeql: true` (matrix per language) |
 | `dependency-review` | `run-dependency-review: true`, pull request events only |
@@ -56,13 +49,12 @@ jobs:
 ## Notes
 
 - `osv-scan` uses the [`osv-scan`](../actions/osv-scan.md) action: one job audits every lockfile of the checkout (npm, pnpm, bun, PyPI, Go, Cargo, …) against the OSV database, without installing anything. A known vulnerability fails the job; a repository without any lockfile passes with a notice. Ignore an advisory in an `osv-scanner.toml`.
-- `audit-node` and `audit-python` are deprecated: they print a warning and leave in the next breaking release, with their four inputs. Move to `run-osv-scan: true` and drop `run-node-audit` and `run-python-audit`.
+- The per-ecosystem audits are removed, with their inputs (`run-node-audit`, `node-working-directory`, `run-python-audit`, `python-working-directory`): `osv-scan` reads the same lockfiles. It runs by default and, unlike `audit-node` (high and critical only), fails on a known vulnerability of any severity: ignore an advisory in `osv-scanner.toml`, or set `run-osv-scan: false`. A caller that still passes one is refused by GitHub when the run starts (an unexpected input).
 - Secret scanning uses `actions/checkout` with `fetch-depth: 0` (full history) by default — see `secret-scan-fetch-depth`.
 - Scanned range and Gitleaks configuration: the job is the [`change-base`](../actions/change-base.md) and [`secret-scan`](../actions/secret-scan.md) actions, whose pages hold the rules. In short: a pull request or a push scans the commits it brings (`base..HEAD`, from the fork point with the default branch for a new or force-pushed branch), anything else scans all fetched history; `.gitleaks.toml` and `.gitleaksignore` are read from a trusted commit, never from the commits under scan, so a change cannot allowlist its own leak.
 - A finite `secret-scan-fetch-depth` can leave the change base (and the default branch) out of the clone: the scan then covers all fetched history with Gitleaks' default rules and no ignore list, and warns. Every finding `.gitleaksignore` had triaged is reported again.
 - Only the PR scan is a real gate: on a push to a feature branch, the trusted commit is the branch's previous tip, which its author controls. Make the secret scan a required check on pull requests.
 - Inline `gitleaks:allow` comments still silence their line (existing fixtures keep working); the job warns when a change adds one. Set `secret-scan-ignore-inline-allow: true` to disregard them.
-- `audit-node` runs `pnpm audit`, `npm audit` or `bun audit` depending on the detected package manager, without installing the project or restoring its dependency cache: the audit reads the lockfile, so no dependency lifecycle script runs in this job.
 - CodeQL analyses interpreted languages with `build-mode: none`; compiled ones (`go`, `c-cpp`, `swift`, `java-kotlin`) use `autobuild`.
 - Gitleaks SARIF results are uploaded to the Security tab on failure, unless `secret-scan-upload-sarif: false`. On a private repository without GitHub Code Security, code scanning is unavailable and the upload fails; the step is `continue-on-error`, so only its error annotations show it. Turn the upload off there: the findings stay in the job log.
 - CodeQL runs in a matrix — add multiple languages to scan them in parallel.

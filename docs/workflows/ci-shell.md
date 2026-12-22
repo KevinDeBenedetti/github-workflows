@@ -40,12 +40,6 @@ jobs:
 | `run-docker`               | boolean | `false`                        | Run Docker integration tests                                                 |
 | `docker-file`              | string  | `tests/docker/Dockerfile.test` | Path to the test Dockerfile                                                  |
 | `docker-targets`           | string  | `'[]'`                         | JSON array of `--target` names to build (e.g. `'["test-bats","test-init"]'`) |
-| `run-link-check`           | boolean | `false`                        | **Deprecated**, use [`ci-docs`](./ci-docs.md). Check markdown files for broken relative links (offline, no HTTP requests)   |
-| `link-check-paths`         | string  | `docs/**/*.md`                 | **Deprecated**, use [`ci-docs`](./ci-docs.md). Space-separated glob patterns of markdown files to check                     |
-| `run-docs-link-check`      | boolean | `false`                        | **Deprecated**, use [`ci-docs`](./ci-docs.md). Check that no relative links in `docs/` escape the `docs/` directory         |
-| `run-vitepress-check`      | boolean | `false`                        | **Deprecated**, use [`ci-docs`](./ci-docs.md). Check `docs/` markdown for unescaped Vue interpolations that break the VitePress SSR build |
-| `run-docs-external-link-check` | boolean | `false`                    | **Deprecated**, use [`ci-docs`](./ci-docs.md). Check the `http(s)` links of the `docs/` markdown files changed by the push or pull request (lychee) |
-| `docs-directory`           | string  | `docs`                         | **Deprecated**, use [`ci-docs`](./ci-docs.md). Path to the docs folder checked by `docs-link-check`, `docs-external-link-check` and `vitepress-check` |
 | `runner`                   | string  | `'"ubuntu-26.04"'`             | Runner labels as JSON — e.g. `'"ubuntu-26.04"'` or `'"ubicloud-standard-2"'`  |
 
 ## Secrets
@@ -62,10 +56,6 @@ jobs:
 | `validate-yaml` | `run-actionlint: true`                            |
 | `bats`          | `run-bats: true`                                  |
 | `docker-test`   | `run-docker: true` (matrix over `docker-targets`) |
-| `link-check`    | `run-link-check: true` (deprecated)               |
-| `docs-link-check` | `run-docs-link-check: true` (deprecated)        |
-| `docs-external-link-check` | `run-docs-external-link-check: true` (deprecated) |
-| `vitepress-check` | `run-vitepress-check: true` (deprecated)        |
 
 ## Notes
 
@@ -73,4 +63,4 @@ jobs:
 - The `bats-submodules` flag applies to both the `bats` and `docker-test` jobs, and so does the `token` secret: a private submodule is checked out with it in both.
 - Every job is cut off after 15 minutes (`docker-test`: 30), so a hung check never holds a runner for GitHub's default 6 hours.
 - ShellCheck and actionlint use their own composite actions: [`shellcheck`](https://github.com/KevinDeBenedetti/github-workflows/tree/main/.github/actions/shellcheck), [`actionlint`](https://github.com/KevinDeBenedetti/github-workflows/tree/main/.github/actions/actionlint). actionlint covers YAML syntax, expression type checking, and action input validation — no separate yamllint needed.
-- The four docs jobs (`link-check`, `docs-link-check`, `docs-external-link-check`, `vitepress-check`) are deprecated: [`ci-docs`](./ci-docs.md) runs the same checks with the same inputs. Here they print a warning and leave in the next breaking release.
+- The docs checks are removed, with their inputs (`run-link-check`, `link-check-paths`, `run-docs-link-check`, `run-docs-external-link-check`, `run-vitepress-check`, `docs-directory`): [`ci-docs`](./ci-docs.md) runs them, with the same inputs. A caller that still passes one is refused by GitHub when the run starts (an unexpected input).

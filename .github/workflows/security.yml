@@ -11,31 +11,11 @@ on:
       run-osv-scan:
         description: >
           Audit the dependencies of every lockfile of the checkout, whatever
-          the ecosystem, with OSV-Scanner. Replaces run-node-audit and
-          run-python-audit.
+          the ecosystem, with OSV-Scanner. A checkout without any lockfile
+          passes with a notice.
         type: boolean
         required: false
-        default: false
-      run-node-audit:
-        description: Deprecated, use run-osv-scan. Run pnpm audit on Node.js apps
-        type: boolean
-        required: false
-        default: false
-      node-working-directory:
-        description: Deprecated, see run-node-audit. Path to Node.js app
-        type: string
-        required: false
-        default: '.'
-      run-python-audit:
-        description: Deprecated, use run-osv-scan. Run pip-audit on Python apps
-        type: boolean
-        required: false
-        default: false
-      python-working-directory:
-        description: Deprecated, see run-python-audit. Path to Python app
-        type: string
-        required: false
-        default: '.'
+        default: true
       run-secret-scan:
         description: Run Gitleaks secret scanning
         type: boolean
@@ -129,90 +109,6 @@ jobs:
 
       - name: OSV-Scanner
         uses: $/.github/actions/osv-scan
-
-  # The two jobs below are deprecated: osv-scan audits the same lockfiles. They
-  # stay, with a warning, until the next breaking release.
-  # ── Dependency audit (Node) ─────────────────────────────────────────────────
-  audit-node:
-    name: Audit Node.js dependencies
-    if: inputs.run-node-audit
-    runs-on: ${{ fromJson(inputs.runner) }}
-    timeout-minutes: 15
-    # Nothing here needs more than reading the checkout: read-only token.
-    permissions:
-      contents: read
-
-    steps:
-      - name: Deprecated input
-        run: echo "::warning title=Deprecated input::run-node-audit is deprecated, set run-osv-scan to true and drop run-node-audit. The per-ecosystem audits leave security.yml in the next breaking release."
-
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # No install: pnpm, npm and bun audit the lockfile against the advisory
-      # database, so installing the project would be wasted time — and would
-      # run the lifecycle scripts of every dependency in this job for nothing.
-      # No dependency cache either: with nothing installed, restoring the
-      # package store would only download it.
-      - name: Setup Node.js
-        id: setup
-        uses: $/.github/actions/setup-node
-        with:
-          working-directory: ${{ inputs.node-working-directory }}
-          install: 'false'
-          cache: 'false'
-
-      - name: Audit dependencies
-        working-directory: ${{ inputs.node-working-directory }}
-        env:
-          AUDIT_CMD: ${{ steps.setup.outputs.audit-command }}
-        # AUDIT_CMD is "<pnpm|npm|bun> audit --audit-level=high": word-split on
-        # purpose.
-        run: $AUDIT_CMD
-
-  # ── Dependency audit (Python) ───────────────────────────────────────────────
-  audit-python:
-    name: Audit Python dependencies
-    if: inputs.run-python-audit
-    runs-on: ${{ fromJson(inputs.runner) }}
-    timeout-minutes: 15
-    # Installing dependencies runs their lifecycle scripts: read-only token.
-    permissions:
-      contents: read
-
-    steps:
-      - name: Deprecated input
-        run: echo "::warning title=Deprecated input::run-python-audit is deprecated, set run-osv-scan to true and drop run-python-audit. The per-ecosystem audits leave security.yml in the next breaking release."
-
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # No `uv sync`: the audit reads the lockfile via `uv export`, so
-      # installing the project (and building native deps) would be wasted.
-      - name: Setup Python
-        uses: $/.github/actions/setup-python
-        with:
-          working-directory: ${{ inputs.python-working-directory }}
-          install: 'false'
-
-      # A bare `uvx pip-audit` audits the throwaway environment uvx creates for
-      # pip-audit itself, not the project. Export the locked dependency set and
-      # audit that instead: fully pinned, so no resolution is needed.
-      - name: pip-audit
-        working-directory: ${{ inputs.python-working-directory }}
-        run: |
-          uv export --frozen --format requirements-txt --no-hashes \
-            --no-emit-project --no-emit-workspace \
-            > "$RUNNER_TEMP/requirements-audit.txt"
-          # Pinned: a bare `uvx pip-audit` runs whatever PyPI serves that day.
-          # renovate: datasource=pypi depName=pip-audit
-          PIP_AUDIT_VERSION="2.10.1"
-          uvx "pip-audit==${PIP_AUDIT_VERSION}" --no-deps --disable-pip \
-            -r "$RUNNER_TEMP/requirements-audit.txt"
 
   # ── Secret scanning ─────────────────────────────────────────────────────────
   secret-scan:

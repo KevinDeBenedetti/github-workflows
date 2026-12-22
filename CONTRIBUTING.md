@@ -111,10 +111,8 @@ runs that repository's whole CI.
 - **Before 1.0:** a breaking change ships as a minor, so `ci-cd.yml` passes
   `pre-major-alias: minor` and only `v0.<minor>` moves.
 - **1.0.0:** the interface is declared stable once the last 0.x removals have
-  shipped: the deprecated docs and audit inputs of `ci-shell.yml`, `ci-node.yml`
-  and `security.yml`, and the deprecated push-based sync of `cd-docs.yml`
-  (`client-id`, `target-repo`, `target-directory`, `APP_PRIVATE_KEY`, the
-  `docs-synced` output). The release after them is
-  `1.0.0`, cut with a `Release-As: 1.0.0` footer on a commit to `main`. From
-  then on a breaking change is a major, `release.yml` moves `v<major>` and
-  ignores `pre-major-alias`.
+  shipped. The deprecated docs and audit inputs of `ci-shell.yml`, `ci-node.yml`
+  and `security.yml`, and the push-based sync of `cd-docs.yml`, are removed.
+  Once no other removal is planned, `1.0.0` is cut with a `Release-As: 1.0.0`
+  footer on a commit to `main`. From then on a breaking change is a major,
+  `release.yml` moves `v<major>` and ignores `pre-major-alias`.
