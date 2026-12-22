@@ -98,5 +98,3 @@ jobs:
       security-events: write  # upload the Gitleaks and CodeQL results to code scanning
       actions: read           # code scanning reads the workflow run metadata
     uses: KevinDeBenedetti/github-workflows/.github/workflows/security.yml@v0.61.1 # x-release-please-version
-    with:
-      run-osv-scan: true

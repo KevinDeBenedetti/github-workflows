@@ -75,36 +75,6 @@ on:
         type: string
         required: false
         default: '[]'
-      run-link-check:
-        description: 'Deprecated, use ci-docs.yml. Check markdown files for broken relative links (offline, no HTTP requests)'
-        type: boolean
-        required: false
-        default: false
-      link-check-paths:
-        description: 'Deprecated, use ci-docs.yml. Space-separated glob patterns of markdown files to check'
-        type: string
-        required: false
-        default: 'docs/**/*.md'
-      run-docs-link-check:
-        description: 'Deprecated, use ci-docs.yml. Check that no relative links in docs/ escape the docs/ directory'
-        type: boolean
-        required: false
-        default: false
-      run-vitepress-check:
-        description: 'Deprecated, use ci-docs.yml. Check docs/ markdown for unescaped Vue interpolations that break the VitePress SSR build'
-        type: boolean
-        required: false
-        default: false
-      run-docs-external-link-check:
-        description: 'Deprecated, use ci-docs.yml. Check the http(s) links of the docs/ markdown files changed by the push or pull request (lychee)'
-        type: boolean
-        required: false
-        default: false
-      docs-directory:
-        description: 'Deprecated, use ci-docs.yml. Path to the docs folder checked by docs-link-check, docs-external-link-check and vitepress-check'
-        type: string
-        required: false
-        default: docs
       runner:
         description: Runner labels as JSON — GitHub's (e.g. '"ubuntu-26.04"') or Ubicloud's (e.g. '"ubicloud-standard-2"')
         type: string
@@ -124,7 +94,7 @@ on:
 # a push groups on its commit. Keyed on the branch, a push to main cancelled
 # the jobs still running in the run of the push before it, failing that run.
 concurrency:
-  group: ci-shell-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}-${{ inputs.bats-tests-dir }}-${{ inputs.docs-directory }}
+  group: ci-shell-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}-${{ inputs.bats-tests-dir }}
   cancel-in-progress: true
 
 # Deny-all default: each job grants only the permissions it needs.
@@ -239,101 +209,3 @@ jobs:
             -f "$DOCKER_FILE" \
             --target "$TARGET" \
             -t "ci-test-${TARGET}" .
-
-  # The four jobs below are deprecated: ci-docs.yml runs the same checks. They
-  # stay, with a warning, until the next breaking release.
-  # ── Markdown link check ──────────────────────────────────────────────────────
-  link-check:
-    name: Link check
-    if: inputs.run-link-check
-    runs-on: ${{ fromJson(inputs.runner) }}
-    timeout-minutes: 15
-    permissions:
-      contents: read
-
-    steps:
-      - name: Deprecated input
-        run: echo "::warning title=Deprecated input::The docs checks of ci-shell.yml (run-link-check, link-check-paths) move to ci-docs.yml, with the same inputs, and leave ci-shell.yml in the next breaking release."
-
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Check markdown links
-        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
-        with:
-          args: --offline --no-progress ${{ inputs.link-check-paths }}
-          fail: true
-          failIfEmpty: false
-
-  # ── Docs relative-link check ─────────────────────────────────────────────────
-  docs-link-check:
-    name: Docs link check
-    if: inputs.run-docs-link-check
-    runs-on: ${{ fromJson(inputs.runner) }}
-    timeout-minutes: 15
-    permissions:
-      contents: read
-
-    steps:
-      - name: Deprecated input
-        run: echo "::warning title=Deprecated input::The docs checks of ci-shell.yml (run-docs-link-check) move to ci-docs.yml, with the same inputs, and leave ci-shell.yml in the next breaking release."
-
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Check docs links
-        uses: $/.github/actions/check-docs-links
-        with:
-          docs-directory: ${{ inputs.docs-directory }}
-
-  # ── Docs external-link check ─────────────────────────────────────────────────
-  # Only the files the push or pull request changed: a page that rotted
-  # elsewhere is reported by the central site's weekly crawl instead.
-  docs-external-link-check:
-    name: Docs external link check
-    if: inputs.run-docs-external-link-check
-    runs-on: ${{ fromJson(inputs.runner) }}
-    timeout-minutes: 15
-    permissions:
-      contents: read
-
-    steps:
-      - name: Deprecated input
-        run: echo "::warning title=Deprecated input::The docs checks of ci-shell.yml (run-docs-external-link-check) move to ci-docs.yml, with the same inputs, and leave ci-shell.yml in the next breaking release."
-
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Check docs external links
-        uses: $/.github/actions/check-docs-external-links
-        with:
-          docs-directory: ${{ inputs.docs-directory }}
-
-  # ── VitePress markdown check ─────────────────────────────────────────────────
-  vitepress-check:
-    name: VitePress markdown check
-    if: inputs.run-vitepress-check
-    runs-on: ${{ fromJson(inputs.runner) }}
-    timeout-minutes: 15
-    permissions:
-      contents: read
-
-    steps:
-      - name: Deprecated input
-        run: echo "::warning title=Deprecated input::The docs checks of ci-shell.yml (run-vitepress-check) move to ci-docs.yml, with the same inputs, and leave ci-shell.yml in the next breaking release."
-
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Check VitePress markdown
-        uses: $/.github/actions/check-vitepress-md
-        with:
-          docs-directory: ${{ inputs.docs-directory }}

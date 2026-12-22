@@ -30,7 +30,7 @@ steps:
 | `framework` | string | `auto` | `next` \| `nuxt` \| `vite` \| `auto` — auto-detects from the config files (`next.config.*`, `nuxt.config.*`, otherwise `vite`); only sets the `framework` and `build-output` outputs |
 | `test-args` | string | `''` | Arguments of the test script, for the `test-command` output: split on whitespace (a glob expands where the command runs); bun gets `--passWithNoTests` as `--pass-with-no-tests` |
 | `install` | boolean | `true` | Run install after setup |
-| `cache` | boolean | `true` | Restore and save the dependency cache. `'false'` skips it, for a job that installs nothing (the Node.js audit of [security.yml](../workflows/security.md)) |
+| `cache` | boolean | `true` | Restore and save the dependency cache. `'false'` skips it, for a job that installs nothing, such as a lockfile audit |
 
 ## Outputs
 

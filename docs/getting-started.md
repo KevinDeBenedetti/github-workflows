@@ -145,7 +145,7 @@ jobs:
       tf-dir: terraform
 ```
 
-Runs `terraform validate` and `terraform fmt -check -diff`.
+Runs `terraform validate`, `terraform fmt -check -diff` and tflint (`run-tflint: false` turns it off).
 
 ---
 
@@ -219,7 +219,7 @@ jobs:
       contents: read
 ```
 
-Combines Gitleaks secret scanning, CodeQL SAST, and optional dependency audits.
+Combines a dependency audit of every lockfile (OSV-Scanner), Gitleaks secret scanning and CodeQL SAST.
 → [Full reference](workflows/security.md)
 
 ---

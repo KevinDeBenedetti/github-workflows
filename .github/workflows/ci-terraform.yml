@@ -17,10 +17,10 @@ on:
         default: true
       # ── tflint ────────────────────────────────────────────────────────────
       run-tflint:
-        description: Lint the module with tflint (reads the module's .tflint.hcl). Off by default for now; on by default in a later release.
+        description: Lint the module with tflint (reads the module's .tflint.hcl); a finding fails the job
         type: boolean
         required: false
-        default: false
+        default: true
       # ── Configuration scan ────────────────────────────────────────────────
       run-config-scan:
         description: Scan the module for misconfigurations with Trivy (open firewall rules, unencrypted volumes, …), as annotations
