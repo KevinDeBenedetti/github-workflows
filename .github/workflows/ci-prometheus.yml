@@ -48,7 +48,7 @@ on:
         type: string
         required: false
         # renovate: datasource=github-releases depName=mikefarah/yq
-        default: v4.54.3
+        default: v4.55.1
 
       runner:
         description: Runner labels as JSON — GitHub's (e.g. '"ubuntu-26.04"') or Ubicloud's (e.g. '"ubicloud-standard-2"')
