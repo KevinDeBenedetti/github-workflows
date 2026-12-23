@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.62.0](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.61.1...v0.62.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* a caller that still passes a removed input fails when the run starts. ci-shell.yml (run-link-check, link-check-paths, run-docs-link-check, run-docs-external-link-check, run-vitepress-check, docs-directory) and ci-node.yml (run-link-check, link-check-paths): call ci-docs.yml, which takes the same inputs. security.yml (run-node-audit, node-working-directory, run-python-audit, python-working-directory): the OSV scan replaces them, and run-osv-scan now defaults to true, so a caller with lockfiles gets a scan that fails on a known vulnerability of any severity (ignore an advisory in osv-scanner.toml, or set run-osv-scan: false). cd-docs.yml (client-id, target-repo, target-directory, the APP_PRIVATE_KEY secret, the docs-synced output): nothing replaces them, the central site polls the docs. ci-terraform.yml: run-tflint now defaults to true, so a module with tflint findings fails until fixed or run-tflint: false.
+
+### Features
+
+* remove the deprecated docs and audit inputs, turn run-tflint and run-osv-scan on ([7c87607](https://github.com/KevinDeBenedetti/github-workflows/commit/7c87607bd8e1770553ea877bf8cc8b752c4273ba)), closes [#203](https://github.com/KevinDeBenedetti/github-workflows/issues/203)
+
 ## [0.61.1](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.61.0...v0.61.1) (2026-12-18)
 
 

@@ -13,7 +13,7 @@ steps:
   - id: rp
     uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
 
-  - uses: KevinDeBenedetti/github-workflows/.github/actions/notify-release-reviewers@v0.61.1 # x-release-please-version
+  - uses: KevinDeBenedetti/github-workflows/.github/actions/notify-release-reviewers@v0.62.0 # x-release-please-version
     with:
       reviewers: octocat,hubot
       prs: ${{ steps.rp.outputs.prs }}

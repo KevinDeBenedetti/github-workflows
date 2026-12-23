@@ -13,7 +13,7 @@ providers between runs.
 ```yaml
 jobs:
   ci:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-terraform.yml@v0.61.1 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-terraform.yml@v0.62.0 # x-release-please-version
     permissions:
       contents: read
     with:
