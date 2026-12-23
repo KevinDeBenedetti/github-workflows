@@ -11,7 +11,7 @@ Requests a review on the open release PR from each listed user who was never ask
 ```yaml
 steps:
   - id: rp
-    uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+    uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
 
   - uses: KevinDeBenedetti/github-workflows/.github/actions/notify-release-reviewers@v0.62.0 # x-release-please-version
     with:

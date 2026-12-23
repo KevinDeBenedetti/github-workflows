@@ -14,7 +14,7 @@ inputs:
     description: uv version to install
     required: false
     # renovate: datasource=pypi depName=uv
-    default: 0.13.15
+    default: 0.14.0
   install:
     description: Run uv sync after setup
     required: false

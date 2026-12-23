@@ -151,7 +151,7 @@ jobs:
       - name: Upload SARIF report
         if: failure() && inputs.secret-scan-upload-sarif && hashFiles('results.sarif') != ''
         continue-on-error: true
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: results.sarif
           category: gitleaks
@@ -202,12 +202,12 @@ jobs:
       # java-kotlin stays on autobuild: build-mode none extracts Java only and
       # would silently drop Kotlin sources.
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ contains(fromJson('["c-cpp","cpp","c","go","swift","java-kotlin","java","kotlin"]'), matrix.language) && 'autobuild' || 'none' }}
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:${{ matrix.language }}
