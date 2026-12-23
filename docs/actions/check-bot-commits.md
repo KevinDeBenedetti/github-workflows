@@ -20,7 +20,7 @@ jobs:
     permissions:
       pull-requests: read
     steps:
-      - uses: KevinDeBenedetti/github-workflows/.github/actions/check-bot-commits@v0.61.1 # x-release-please-version
+      - uses: KevinDeBenedetti/github-workflows/.github/actions/check-bot-commits@v0.62.0 # x-release-please-version
         with:
           allowed-bots: '["dependabot[bot]"]'
 ```

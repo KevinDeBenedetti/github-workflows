@@ -29,7 +29,7 @@ permissions: {}
 
 jobs:
   renovate:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/renovate.yml@v0.61.1 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/renovate.yml@v0.62.0 # x-release-please-version
     permissions: {}
     with:
       app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
