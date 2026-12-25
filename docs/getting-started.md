@@ -24,7 +24,7 @@ jobs:
 
 Pass a workflow only the secrets it declares (a `secrets:` block naming each one) and grant the calling job only the permissions its page lists — never `secrets: inherit`. A reusable workflow gets at most what its caller grants. See the [security policy](https://github.com/KevinDeBenedetti/github-workflows/blob/main/SECURITY.md).
 
-> **Pinning:** the snippets of these pages are pinned to the latest release tag, and each release moves them. Pin to a release tag (`@vX.Y.Z`), the minor alias (`@v0.<minor>`) or a commit SHA, never to `@main`. The workflows call their composite actions with `uses: $/…`, resolved to the workflow's own commit, so a pin covers the actions too. Renovate moves the pins, in a weekly pull request of their own with the shared preset: see [`renovate`](workflows/renovate.md#the-shared-preset).
+> **Pinning:** the snippets of these pages are pinned to the latest release tag, and each release moves them. Pin to a release tag (`@vX.Y.Z`), the minor alias (`@v0.<minor>`) or a commit SHA, never to `@main`. The workflows call their composite actions with `uses: $/…`, resolved to the workflow's own commit, so a pin covers the actions too. Renovate moves the pins, in a weekly pull request of their own with the shared preset [`KevinDeBenedetti/renovate-config`](https://github.com/KevinDeBenedetti/renovate-config).
 
 GitHub-hosted jobs run on `ubuntu-26.04`, a pinned image rather than `ubuntu-latest`: when GitHub moves `ubuntu-latest` to a new Ubuntu release, your jobs only change image with a release of these workflows, like any other change. A workflow with a `runner` input runs on any other label — another image (`runner: '["ubuntu-24.04"]'`), an arm64 runner or an Ubicloud runner (`runner: '"ubicloud-standard-2"'`).
 
@@ -320,7 +320,6 @@ jobs:
 | `cd-docker.yml`           | Build & push a Docker image to GHCR, for one or several platforms                                                                      | [→](workflows/cd-docker.md)           |
 | `cd-docs.yml`             | Verify the docs before the central docs site polls them                                                                                | [→](workflows/cd-docs.md)             |
 | `release.yml`             | Automated releases via release-please                                                                                                  | [→](workflows/release.md)             |
-| `renovate.yml`            | Renovate run with a GitHub App's token, on the shared preset `KevinDeBenedetti/renovate-config`                                        | [→](workflows/renovate.md)            |
 | `security.yml`            | Secret scan + CodeQL SAST + dependency audit                                                                                           | [→](workflows/security.md)            |
 | `check-bot-commits.yml`   | Guard PRs against bot-authored commits                                                                                                 | [→](workflows/check-bot-commits.md)   |
 | `pr-description.yml`      | PR description written by Claude Code on every push (Claude subscription)                                                              | [→](workflows/pr-description.md)      |
