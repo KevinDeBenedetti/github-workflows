@@ -14,8 +14,8 @@ self-hosted-runner:
 # them through `./` refs, which actionlint does check. Drop once supported.
 # actionlint >= 1.7.12 also ships stale metadata for
 # actions/create-github-app-token@v3 and falsely flags its `client-id` input or
-# a "missing app-id" (renovate.yml, tool-checksums.yml, cd-docs.yml): ignored
-# here, so CI, the prek hook and a local run agree.
+# a "missing app-id" (tool-checksums.yml): ignored here, so CI, the prek hook
+# and a local run agree.
 paths:
   .github/workflows/**/*.{yml,yaml}:
     ignore:

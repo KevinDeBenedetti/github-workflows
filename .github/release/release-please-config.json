@@ -242,10 +242,6 @@
         },
         {
           "type": "generic",
-          "path": "docs/workflows/renovate.md"
-        },
-        {
-          "type": "generic",
           "path": "docs/workflows/security.md"
         }
       ]
