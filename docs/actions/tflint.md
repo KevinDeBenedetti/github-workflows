@@ -17,7 +17,7 @@ steps:
     with:
       persist-credentials: false
 
-  - uses: KevinDeBenedetti/github-workflows/.github/actions/tflint@v0.62.0 # x-release-please-version
+  - uses: KevinDeBenedetti/github-workflows/.github/actions/tflint@v0.63.0 # x-release-please-version
     with:
       tf-dir: terraform
 ```

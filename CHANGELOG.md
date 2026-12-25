@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.63.0](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.62.0...v0.63.0) (2026-12-25)
+
+
+### ⚠ BREAKING CHANGES
+
+* **renovate:** renovate.yml is removed: a caller that moves its pin to this release fails when the run starts. Delete the caller and let the scheduled run of KevinDeBenedetti/renovate-config process the repository, or run renovatebot/github-action from a workflow of your own.
+
+### Features
+
+* **renovate:** remove the reusable renovate.yml workflow ([9c95ac5](https://github.com/KevinDeBenedetti/github-workflows/commit/9c95ac5664f6ea6ba0dde1983c2357f4d60c504d)), refs [#249](https://github.com/KevinDeBenedetti/github-workflows/issues/249)
+
 ## [0.62.0](https://github.com/KevinDeBenedetti/github-workflows/compare/v0.61.1...v0.62.0) (2026-12-23)
 
 
