@@ -23,7 +23,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: KevinDeBenedetti/github-workflows/.github/actions/detect-changes@v0.63.0 # x-release-please-version
+      - uses: KevinDeBenedetti/github-workflows/.github/actions/detect-changes@16a5d2d6a6677645db358ee81b5507e7e3027435 # v0.63.0 # x-release-please-version
         id: changes
         with:
           apps-directory: apps

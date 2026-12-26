@@ -12,7 +12,7 @@ Installs Python with **uv** and restores the uv dependency cache.
 steps:
   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-  - uses: KevinDeBenedetti/github-workflows/.github/actions/setup-python@v0.63.0 # x-release-please-version
+  - uses: KevinDeBenedetti/github-workflows/.github/actions/setup-python@16a5d2d6a6677645db358ee81b5507e7e3027435 # v0.63.0 # x-release-please-version
     with:
       python-version: '3.12'
 ```

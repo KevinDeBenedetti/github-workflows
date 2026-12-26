@@ -13,7 +13,7 @@ Composite action that generates a GitHub Job Summary with deployment details, en
 ```yaml
 - name: Notify Deployment
   if: always()
-  uses: KevinDeBenedetti/github-workflows/.github/actions/notify-deployment@v0.63.0 # x-release-please-version
+  uses: KevinDeBenedetti/github-workflows/.github/actions/notify-deployment@16a5d2d6a6677645db358ee81b5507e7e3027435 # v0.63.0 # x-release-please-version
   with:
     app-name: 'my-app-dev'
     environment: 'development'

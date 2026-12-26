@@ -22,9 +22,9 @@ steps:
       persist-credentials: false
 
   - id: base
-    uses: KevinDeBenedetti/github-workflows/.github/actions/change-base@v0.63.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/actions/change-base@16a5d2d6a6677645db358ee81b5507e7e3027435 # v0.63.0 # x-release-please-version
   - if: steps.base.outputs.mode != 'none'
-    uses: KevinDeBenedetti/github-workflows/.github/actions/check-commit-msg@v0.63.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/actions/check-commit-msg@16a5d2d6a6677645db358ee81b5507e7e3027435 # v0.63.0 # x-release-please-version
     with:
       range: ${{ steps.base.outputs.base }}..HEAD
 ```
