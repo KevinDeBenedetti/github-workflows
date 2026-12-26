@@ -17,7 +17,7 @@ server-side, turning the hooks into a gate instead of a convenience.
 ```yaml
 jobs:
   prek:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-prek.yml@v0.63.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-prek.yml@16a5d2d6a6677645db358ee81b5507e7e3027435 # v0.63.0 # x-release-please-version
     permissions:
       contents: read
     with:

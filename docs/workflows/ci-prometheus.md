@@ -18,7 +18,7 @@ gap offline.
 ```yaml
 jobs:
   prometheus-rules:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-prometheus.yml@v0.63.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-prometheus.yml@16a5d2d6a6677645db358ee81b5507e7e3027435 # v0.63.0 # x-release-please-version
     permissions:
       contents: read
     with:

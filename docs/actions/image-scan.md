@@ -15,7 +15,7 @@ with [Trivy](https://github.com/aquasecurity/trivy). It is the scan step of
 steps:
   - run: docker build -t my-api:scan .
 
-  - uses: KevinDeBenedetti/github-workflows/.github/actions/image-scan@v0.63.0 # x-release-please-version
+  - uses: KevinDeBenedetti/github-workflows/.github/actions/image-scan@16a5d2d6a6677645db358ee81b5507e7e3027435 # v0.63.0 # x-release-please-version
     with:
       image: my-api:scan
       fail-on: critical

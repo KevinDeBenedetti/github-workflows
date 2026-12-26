@@ -18,7 +18,7 @@ the docs are valid before they are published.
 ```yaml
 jobs:
   docs:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/cd-docs.yml@v0.63.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/cd-docs.yml@16a5d2d6a6677645db358ee81b5507e7e3027435 # v0.63.0 # x-release-please-version
     permissions:
       contents: read
 ```
@@ -53,7 +53,7 @@ delete the `DOCS_APP_CLIENT_ID` variable and `DOCS_APP_PRIVATE_KEY` secret:
 
 ```diff
    docs:
-     uses: KevinDeBenedetti/github-workflows/.github/workflows/cd-docs.yml@v0.63.0 # x-release-please-version
+     uses: KevinDeBenedetti/github-workflows/.github/workflows/cd-docs.yml@16a5d2d6a6677645db358ee81b5507e7e3027435 # v0.63.0 # x-release-please-version
 -    with:
 -      client-id: ${{ vars.DOCS_APP_CLIENT_ID }}
 -    secrets:

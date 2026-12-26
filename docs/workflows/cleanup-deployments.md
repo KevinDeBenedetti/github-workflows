@@ -26,7 +26,7 @@ permissions: {}
 
 jobs:
   cleanup:
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/cleanup-deployments.yml@v0.63.0 # x-release-please-version
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/cleanup-deployments.yml@16a5d2d6a6677645db358ee81b5507e7e3027435 # v0.63.0 # x-release-please-version
     permissions:
       deployments: write
     with:
