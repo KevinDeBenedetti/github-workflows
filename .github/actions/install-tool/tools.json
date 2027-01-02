@@ -56,7 +56,7 @@
     "datasource": "github-releases",
     "package": "lycheeverse/lychee",
     "extractVersion": "^lychee-v(?<version>.+)$",
-    "version": "0.24.2",
+    "version": "0.25.0",
     "url": "https://github.com/lycheeverse/lychee/releases/download/lychee-v{v}/lychee-{a}-unknown-linux-gnu.tar.gz",
     "arch": {
       "amd64": "x86_64",
@@ -66,8 +66,8 @@
     "member": "lychee-{a}-unknown-linux-gnu/lychee",
     "sums": "https://github.com/lycheeverse/lychee/releases/download/lychee-v{v}/lychee-{a}-unknown-linux-gnu.tar.gz.sha256",
     "sha256": {
-      "amd64": "1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a",
-      "arm64": "91a7bd65685da41b90ccb9bc867a3d649a7818042dae04ff405e55a25bddee4c"
+      "amd64": "740b9737c542a8fb3f78e1c56542b72963b510c7183c2af15730d6f050d6481f",
+      "arm64": "1efac07014185d7e4b14e7f06348648694ecad6b52dcd0fe2478201773d70d8b"
     }
   },
   "gitleaks": {
@@ -91,7 +91,7 @@
   "claude-code": {
     "datasource": "npm",
     "package": "@anthropic-ai/claude-code",
-    "version": "2.1.353",
+    "version": "2.1.358",
     "url": "https://downloads.claude.ai/claude-code-releases/{v}/{a}/claude",
     "arch": {
       "amd64": "linux-x64",
@@ -101,8 +101,8 @@
     "member": "claude",
     "releaseManifest": "https://downloads.claude.ai/claude-code-releases/{v}/manifest.json",
     "sha256": {
-      "amd64": "6c8bbf41f69362e84ab62bfc261cd6d191de8c8c004fe4c4a93774e4c08df399",
-      "arm64": "c0a351036fc325af165946ea617f801764388bfa24adf211f778fcbcefb5b75c"
+      "amd64": "b4867406bbf4053e627d466a46dde08b509962e4f0cd240deefc08ed440617d5",
+      "arm64": "8e28298e689f84b8fbe66f09ecf9acade601a50383a2bf4631bb33dd1c21c401"
     }
   },
   "tflint": {
@@ -180,7 +180,7 @@
     "datasource": "github-releases",
     "package": "google/osv-scanner",
     "extractVersion": "^v(?<version>.+)$",
-    "version": "2.8.0",
+    "version": "2.8.1",
     "url": "https://github.com/google/osv-scanner/releases/download/v{v}/osv-scanner_linux_{a}",
     "arch": {
       "amd64": "amd64",
@@ -190,8 +190,8 @@
     "member": "osv-scanner",
     "sums": "https://github.com/google/osv-scanner/releases/download/v{v}/osv-scanner_SHA256SUMS",
     "sha256": {
-      "amd64": "8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494",
-      "arm64": "ec0fa80a543d7d932b9dbc2e8dab5ccf683a10ca236dde51070509bb04a43f63"
+      "amd64": "57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f",
+      "arm64": "883a9bd165b837e92a745ec87d7a307d663420009f553d1a78415a399a7d63fc"
     }
   },
   "bats": {
